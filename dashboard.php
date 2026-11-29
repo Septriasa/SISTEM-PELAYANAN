@@ -1,219 +1,756 @@
-
 <?php
 include 'assets/config/koneksi.php';
 include 'includes/fungsi.php';
-include 'includes/grafik.php';
-
 $admin_login = cek_login($koneksi);
+
+// BAGIAN UNTUK MENGHITUNG JUMLAH DATA
+function sapaan_server()
+{
+    $jam = (int)(new DateTime('now', new DateTimeZone('Asia/Jakarta')))->format('G');
+    if ($jam >= 4 && $jam < 11)  return 'Selamat pagi';
+    if ($jam >= 11 && $jam < 15) return 'Selamat siang';
+    if ($jam >= 15 && $jam < 18) return 'Selamat sore';
+    return 'Selamat malam';
+}
+
+$nama_bulan = array('Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember');
+
+$bulan_ini = date('Y-m');   // dipakai untuk batas grafik
+
+$jumlah_total     = hitung($koneksi, "SELECT COUNT(*) AS jumlah FROM pendaftaran");
+$jumlah_menunggu  = hitung($koneksi, "SELECT COUNT(*) AS jumlah FROM pendaftaran WHERE status = 'Menunggu Verifikasi'");
+$jumlah_disetujui = hitung($koneksi, "SELECT COUNT(*) AS jumlah FROM pendaftaran WHERE status = 'Disetujui'");
+$jumlah_ditolak   = hitung($koneksi, "SELECT COUNT(*) AS jumlah FROM pendaftaran WHERE status = 'Ditolak'");
+
+// persen untuk garis di bawah kartu (dibandingkan dengan total pendaftaran)
+function persen_kartu($nilai, $total)
+{
+    if ($total <= 0) {
+        return 0;
+    }
+    return round($nilai / $total * 100);
+}
+
+$kartu = array(
+    array('Total Pendaftaran',    $jumlah_total,     0,     'users', 'biru',   'pendaftaran.php',                                 persen_kartu($jumlah_total, $jumlah_total)),
+    array('Menunggu Verifikasi',  $jumlah_menunggu,  0,  'clock', 'kuning', 'pendaftaran.php?status=Menunggu+Verifikasi',      persen_kartu($jumlah_menunggu, $jumlah_total)),
+    array('Disetujui',            $jumlah_disetujui, 0, 'check', 'hijau',  'pendaftaran.php?status=Disetujui',                persen_kartu($jumlah_disetujui, $jumlah_total)),
+    array('Ditolak',              $jumlah_ditolak,   0,   'x',     'merah',  'pendaftaran.php?status=Ditolak',                  persen_kartu($jumlah_ditolak, $jumlah_total))
+);
+
+// ANTRIAN HARI INI
+$sedang_dilayani = ambil_satu($koneksi, "SELECT nomor FROM antrean WHERE status = 'Dipanggil' AND tanggal = CURDATE() ORDER BY id DESC LIMIT 1");
+$nomor_berjalan  = $sedang_dilayani ? $sedang_dilayani['nomor'] : '';
+$sisa_antrian    = hitung($koneksi, "SELECT COUNT(*) AS jumlah FROM antrean WHERE status = 'Menunggu' AND tanggal = CURDATE()");
+$selesai_hari    = hitung($koneksi, "SELECT COUNT(*) AS jumlah FROM antrean WHERE status = 'Selesai' AND tanggal = CURDATE()");
+
+// Grafik batang: Juli sampai bulan berjalan
+$tahun_sekarang = (int)date('Y');
+$bulan_sekarang = (int)date('n');
+$tahun_mulai    = ($bulan_sekarang >= 7) ? $tahun_sekarang : $tahun_sekarang - 1;
+
+$data_bulan = array();  
+for ($t = strtotime($tahun_mulai . '-07-01'); date('Y-m', $t) <= $bulan_ini; $t = strtotime('+1 month', $t)) {
+    $data_bulan[date('Y-m', $t)] = array(
+        'label'     => $nama_bulan[(int)date('n', $t) - 1],
+        'disetujui' => 0,
+        'ditolak'   => 0
+    );
+}
+
+$baris_grafik = ambil_semua(
+    $koneksi,
+    "SELECT DATE_FORMAT(tanggal, '%Y-%m') AS ym, status, COUNT(*) AS jml
+     FROM pendaftaran
+     WHERE tanggal >= '$tahun_mulai-07-01'
+       AND status IN ('Disetujui', 'Ditolak')
+     GROUP BY ym, status"
+);
+foreach ($baris_grafik as $r) {
+    if (!isset($data_bulan[$r['ym']])) {
+        continue;
+    }
+    $kunci = ($r['status'] == 'Disetujui') ? 'disetujui' : 'ditolak';
+    $data_bulan[$r['ym']][$kunci] = (int)$r['jml'];
+}
+
+// skala sumbu Y: 4 garis bagi, angka bulat
+$nilai_terbesar = 4;
+foreach ($data_bulan as $b) {
+    $nilai_terbesar = max($nilai_terbesar, $b['disetujui'], $b['ditolak']);
+}
+$langkah   = (int)ceil($nilai_terbesar / 4);
+$batas_atas = $langkah * 4;
+
+// tulisan periode di bawah judul grafik, contoh: "Juli – November 2026"
+$kunci_bulan = array_keys($data_bulan);
+$awal        = explode('-', $kunci_bulan[0]);
+$akhir       = explode('-', $kunci_bulan[count($kunci_bulan) - 1]);
+$periode     = $nama_bulan[(int)$awal[1] - 1] . (($awal[0] != $akhir[0]) ? ' ' . $awal[0] : '')
+             . ' – ' . $nama_bulan[(int)$akhir[1] - 1] . ' ' . $akhir[0];
+
 
 $judul_halaman = 'Dashboard';
 $menu_aktif    = 'dashboard';
-$css_tambahan  = array('dashboard.css', 'grafik.css');
-$js_tambahan   = array('dashboard.js');
-
-// Nama depan admin
-$nama_depan = explode(' ', $admin_login['nama']);
-$nama_depan = $nama_depan[0];
-
-// ==========================================
-// DATA GRAFIK
-// ==========================================
-
-$dari_grafik   = date('Y') . '-01-01';
-$sampai_grafik = date('Y-m-d');
-$tahun_grafik  = (int)date('Y');
-
-$grafik_bulanan = grafik_ambil_bulanan($koneksi, $tahun_grafik);
-$grafik_status  = grafik_ambil_status(
-    $koneksi,
-    $dari_grafik,
-    $sampai_grafik
-);
-
-// ==========================================
-// DATA KARTU STATISTIK
-// ==========================================
-
-$total_pendaftaran = hitung(
-    $koneksi,
-    "SELECT COUNT(*) AS jumlah FROM pendaftaran"
-);
-
-$total_menunggu = hitung(
-    $koneksi,
-    "SELECT COUNT(*) AS jumlah FROM pendaftaran
-     WHERE status = 'Menunggu Verifikasi'"
-);
-
-$total_disetujui = hitung(
-    $koneksi,
-    "SELECT COUNT(*) AS jumlah FROM pendaftaran
-     WHERE status = 'Disetujui'"
-);
-
-$total_ditolak = hitung(
-    $koneksi,
-    "SELECT COUNT(*) AS jumlah FROM pendaftaran
-     WHERE status = 'Ditolak'"
-);
-
-// Daftar kartu statistik
-$kartu = array(
-    array('Total Pendaftaran', $total_pendaftaran, 'users', 'blue', ''),
-    array('Menunggu Verifikasi', $total_menunggu, 'clock', 'amber', 'Menunggu Verifikasi'),
-    array('Disetujui', $total_disetujui, 'check', 'green', 'Disetujui'),
-    array('Ditolak', $total_ditolak, 'x', 'red', 'Ditolak')
-);
-
-
-// ==========================================
-// HEADER
-// ==========================================
+$css_tambahan  = array();
+$js_tambahan   = array(); 
 
 include 'includes/header.php';
 ?>
 
-<!-- Memastikan CSS grafik dimuat -->
-<link rel="stylesheet" href="assets/css/style.css">
+<style>
+    .db-hero {
+        position: relative;
+        display: flex;
+        align-items: center;
+        min-height: 150px;
+        overflow: hidden;
+        border-radius: 18px;
+        background: linear-gradient(120deg, #1b1a6b, #1f1f7c);
+        color: #fff;
+        box-shadow: var(--shadow);
+    }
 
-<!-- ==========================================
-     BANNER SELAMAT DATANG
-========================================== -->
+    .db-hero-t {
+        position: relative;
+        z-index: 2;
+        padding: 26px 30px;
+        max-width: 62%;
+    }
 
-<section class="hero">
+    .db-sapa {
+        margin: 0;
+        font-size: clamp(22px, 3vw, 30px);
+        font-weight: 800;
+        line-height: 1.2;
+        color: #fff;
+    }
 
-    <div class="hero-t">
-        <h1>Selamat Datang</h1>
-        <p>Kelola data dan layanan dengan mudah melalui dashboard ini.</p>
+    .db-caret {
+        display: inline-block;
+        width: 2px;
+        height: .95em;
+        margin-left: 3px;
+        vertical-align: -0.1em;
+        background: #fff;
+        animation: db-kedip 1s steps(1) infinite;
+    }
+
+    .db-waktu {
+        margin: 8px 0 14px;
+        font-size: 13.5px;
+        color: #d6dbff;
+    }
+
+    .db-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        border: 1px solid rgba(255, 255, 255, .45);
+        border-radius: 8px;
+        font-size: 12.5px;
+        color: #fff;
+    }
+
+    .db-hero-a {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 56%;
+        z-index: 1;
+        -webkit-mask-image: linear-gradient(to right, transparent, #000 22%);
+        mask-image: linear-gradient(to right, transparent, #000 22%);
+    }
+
+    .db-hero-a svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+    }
+
+    .db-kapal {
+        animation: db-goyang 4s ease-in-out infinite;
+        transform-box: fill-box;
+        transform-origin: center bottom;
+    }
+
+    .db-ombak-1 { animation: db-ombak 7s linear infinite; }
+    .db-ombak-2 { animation: db-ombak 5s linear infinite reverse; }
+
+    /* BAGIAN 4 KARTU STATISTIK */
+    .db-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 18px;
+    }
+
+    .db-stat {
+        --a1: #2b4ad0;           
+        --a2: #7b8cff;           
+        --g1: #f1f3ff;          
+        --g2: #cdd7ff;         
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 16px 18px 18px;
+        border-radius: 18px;
+        overflow: hidden;
+        isolation: isolate;
+        text-decoration: none;
+        color: var(--a1);
+        background: linear-gradient(135deg, var(--g1) 0%, var(--g2) 100%);
+        border: 1px solid rgba(255, 255, 255, .7);
+        box-shadow: 0 6px 16px -8px var(--a1);
+        transition: transform .22s ease, box-shadow .22s ease;
+        animation: db-masuk .7s cubic-bezier(.2, .8, .2, 1) backwards;
+    }
+
+    .db-stat:nth-child(1) { animation-delay: .05s; }
+    .db-stat:nth-child(2) { animation-delay: .15s; }
+    .db-stat:nth-child(3) { animation-delay: .25s; }
+    .db-stat:nth-child(4) { animation-delay: .35s; }
+
+    /* bagian cahaya lembut yang melayang di pojok kartu */
+    .db-stat::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        top: -46px;
+        right: -34px;
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 255, 255, .85) 0%, rgba(255, 255, 255, 0) 70%);
+        animation: db-melayang 6s ease-in-out infinite alternate;
+    }
+
+    /* kilap yang lewat saat kartu disorot */
+    .db-stat::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        top: 0;
+        bottom: 0;
+        left: -60%;
+        width: 40%;
+        background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent);
+        transform: skewX(-18deg);
+        opacity: 0;
+    }
+
+    .db-stat:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 16px 30px -10px var(--a1);
+    }
+
+    .db-stat:hover::after {
+        animation: db-kilap .9s ease;
+    }
+
+    .db-stat-atas {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    .db-ikon {
+        width: 44px;
+        height: 44px;
+        border-radius: 13px;
+        display: grid;
+        place-items: center;
+        background: #fff;
+        box-shadow: 0 6px 14px -6px var(--a1);
+        animation: db-apung 3.4s ease-in-out infinite;
+        transition: transform .25s ease;
+    }
+
+    .db-stat:nth-child(2) .db-ikon { animation-delay: -.8s; }
+    .db-stat:nth-child(3) .db-ikon { animation-delay: -1.6s; }
+    .db-stat:nth-child(4) .db-ikon { animation-delay: -2.4s; }
+
+    .db-stat:hover .db-ikon {
+        transform: rotate(-8deg) scale(1.1);
+    }
+
+    .db-ikon .ic {
+        width: 22px;
+        height: 22px;
+    }
+
+    .db-label {
+        font-size: 13.5px;
+        font-weight: 700;
+    }
+
+    .db-angka {
+        font-size: 36px;
+        font-weight: 800;
+        line-height: 1.1;
+        background: linear-gradient(135deg, var(--a1), var(--a2));
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: transparent;
+        width: fit-content;
+    }
+
+    .db-garis {
+        display: block;
+        height: 7px;
+        margin-top: 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, .7);
+        overflow: hidden;
+    }
+
+    .db-garis i {
+        position: relative;
+        display: block;
+        height: 100%;
+        width: var(--lebar);
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--a1), var(--a2));
+        overflow: hidden;
+        animation: db-isi 1.1s cubic-bezier(.2, .8, .2, 1) .4s backwards;
+    }
+
+    /* bagian kilau yang berjalan di dalam garis */
+    /* .db-garis i::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -40%;
+        width: 40%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .7), transparent);
+        animation: db-kilau 2.6s ease-in-out 1.6s infinite;
+    } */
+
+    .db-stat.biru   { --a1: #2b4ad0; --a2: #7b8cff; --g1: #f1f3ff; --g2: #cdd7ff; }
+    .db-stat.kuning { --a1: #c98a14; --a2: #f5b83d; --g1: #fff8e8; --g2: #ffdf9f; }
+    .db-stat.hijau  { --a1: #16875a; --a2: #4cc98a; --g1: #ecf9f1; --g2: #b9ead0; }
+    .db-stat.merah  { --a1: #c93a3a; --a2: #ff7a85; --g1: #fff0ef; --g2: #f8c3c9; }
+
+    /* BAGIAN KARTU BAWAH */
+    .db-bawah {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        gap: 16px;
+        margin-top: 18px;
+    }
+
+    .db-kartu {
+        padding: 22px 24px;
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--line);
+    }
+
+    .db-kartu h2 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--navy);
+    }
+
+    .db-kecil {
+        margin: 4px 0 0;
+        font-size: 13.5px;
+        color: var(--muted);
+    }
+
+    /* BAGIAN ANTRIAN HARI INI */
+    .db-antrian .db-kecil { margin-top: 22px; }
+
+    .db-nomor {
+        margin: 4px 0 14px;
+        padding-bottom: 14px;
+        border-bottom: 1px dashed var(--line);
+        font-size: clamp(38px, 4vw, 52px);
+        font-weight: 800;
+        letter-spacing: .02em;
+        color: var(--navy);
+    }
+
+    .db-info {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 10px;
+        color: var(--muted);
+    }
+
+    .db-info b {
+        color: var(--ink);
+        margin-left: 2px;
+    }
+
+    /* BAGIAN GRAFIK BATANG */
+    /* >>> UBAH WARNA BATANG DI SINI <<< (batang + keterangan di bawah grafik ikut berubah) */
+    .db-grafik {
+        --warna-disetujui: #121358;   /* batang Disetujui (biru tua) */
+        --warna-ditolak:   #f0142f;   /* batang Ditolak (merah mencolok) */
+    }
+
+    .db-chart {
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr);
+        grid-template-rows: 280px 32px;
+        margin-top: 18px;
+        padding-top: 22px;
+    }
+
+    .db-y {
+        position: relative;
+    }
+
+    .db-y span {
+        position: absolute;
+        right: 8px;
+        transform: translateY(50%);
+        font-size: 12.5px;
+        color: var(--muted);
+    }
+
+    .db-plot {
+        position: relative;
+    }
+
+    .db-garis-bagi {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 0;
+        border-top: 1px solid #e9ebf5;
+    }
+
+    .db-grup-wrap {
+        position: absolute;
+        inset: 0;
+        display: flex;
+    }
+
+    .db-grup {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        display: flex;
+        justify-content: center;
+    }
+
+    .db-batang-wrap {
+        height: 100%;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 14px;
+    }
+
+    .db-batang {
+        position: relative;
+        width: clamp(14px, 2.4vw, 38px);
+        border-radius: 6px 6px 0 0;
+        transform-origin: bottom;
+        transform: scaleY(0);
+        animation: db-naik 1s cubic-bezier(.2, .8, .2, 1) forwards;
+    }
+
+    .db-batang.kosong {
+        animation: none;
+        transform: none;
+        background: none;
+    }
+
+    .db-batang.hijau { background: var(--warna-disetujui); }
+    .db-batang.merah { background: var(--warna-ditolak); }
+
+    .db-batang em {
+        position: absolute;
+        bottom: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        margin-bottom: 3px;
+        font-style: normal;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #3c3f66;
+        opacity: 0;
+        animation: db-muncul .4s ease 1s forwards;
+    }
+
+    .db-x {
+        grid-column: 2;
+        display: flex;
+        align-items: center;
+    }
+
+    .db-x span {
+        flex: 1;
+        text-align: center;
+        font-size: 13px;
+        color: var(--muted);
+    }
+
+    .db-legend {
+        list-style: none;
+        margin: 6px 0 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+        gap: 18px;
+        font-size: 13.5px;
+        color: var(--muted);
+    }
+
+    .db-legend li {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .db-legend span {
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
+    }
+
+    .db-legend .hijau { background: var(--warna-disetujui); }
+    .db-legend .merah { background: var(--warna-ditolak); }
+
+    /* ANIMASI */
+    @keyframes db-kedip   { 50% { opacity: 0; } }
+    @keyframes db-goyang  { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-1deg); } }
+    @keyframes db-ombak   { from { transform: translateX(0); } to { transform: translateX(-100px); } }
+    @keyframes db-isi     { from { width: 0; } }
+    @keyframes db-naik    { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+    @keyframes db-muncul  { to { opacity: 1; } }
+    @keyframes db-masuk   { from { opacity: 0; transform: translateY(26px) scale(.96); } }
+    @keyframes db-melayang { from { transform: translate(0, 0) scale(1); } to { transform: translate(-24px, 18px) scale(1.18); } }
+    @keyframes db-apung   { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+    @keyframes db-kilap   { 0% { left: -60%; opacity: 1; } 100% { left: 130%; opacity: 1; } }
+    @keyframes db-kilau   { 0% { left: -40%; } 60%, 100% { left: 120%; } }
+
+    @media (prefers-reduced-motion: reduce) {
+        .db-stat, .db-stat::before, .db-ikon, .db-garis i, .db-garis i::after { animation: none; }
+    }
+
+    /* ---------- Layar kecil ---------- */
+    @media (max-width: 1099px) {
+        .db-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .db-bawah { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 700px) {
+        .db-hero-t { max-width: 100%; padding: 22px 20px; }
+        .db-hero-a { opacity: .35; width: 80%; }
+    }
+
+    @media (max-width: 700px) {
+        .db-batang-wrap { gap: 4px; }
+        .db-batang { width: 11px; }
+        .db-x span { font-size: 10.5px; }
+        .db-batang em { font-size: 11px; }
+        .db-stat-atas { flex-wrap: wrap; }
+    }
+
+    @media (max-width: 480px) {
+        .db-stats { grid-template-columns: 1fr; }
+    }
+</style>
+
+
+<!-- ISI DASHBOARD -->
+<section class="db-hero" data-nama="<?= e($admin_login['nama']) ?>">
+    <div class="db-hero-t">
+        <h1 class="db-sapa" aria-live="polite"><span id="db-sapa-teks"><?= sapaan_server() ?>, <?= e($admin_login['nama']) ?></span><span class="db-caret" aria-hidden="true"></span></h1>
+        <p class="db-waktu" id="db-waktu">Memuat waktu...</p>
+        <span class="db-badge">Antrian berjalan: <b><?= $nomor_berjalan != '' ? e($nomor_berjalan) : '-' ?></b></span>
     </div>
 
-    <div class="hero-a">
+    <div class="db-hero-a" aria-hidden="true">
+        <svg viewBox="0 0 460 190" preserveAspectRatio="xMaxYMax meet">
+            <circle cx="392" cy="46" r="15" fill="#f2c230"/>
+            <circle cx="340" cy="54" r="4" fill="#3b4cb8"/>
+            <path d="M262 38 q6 -7 12 0 q6 -7 12 0" fill="none" stroke="#c9d2ff" stroke-width="2" stroke-linecap="round"/>
 
-        <svg viewBox="0 0 520 240"
-             preserveAspectRatio="xMaxYMax slice"
-             aria-hidden="true">
+            <g class="db-kapal">
+                <path d="M228 128 H346 L330 152 H244 Z" fill="#1fa35c"/>
+                <path d="M233 136 H341" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+                <rect x="250" y="104" width="72" height="24" rx="3" fill="#fff"/>
+                <rect x="258" y="112" width="8" height="7" rx="1" fill="#1b1a6b"/>
+                <rect x="272" y="112" width="8" height="7" rx="1" fill="#1b1a6b"/>
+                <rect x="286" y="112" width="8" height="7" rx="1" fill="#1b1a6b"/>
+                <rect x="300" y="112" width="8" height="7" rx="1" fill="#1b1a6b"/>
+                <rect x="266" y="88" width="38" height="16" rx="3" fill="#fff"/>
+                <rect x="274" y="94" width="22" height="5" rx="1" fill="#1b1a6b"/>
+                <rect x="283" y="70" width="3" height="18" fill="#e8e8f5"/>
+                <rect x="286" y="70" width="12" height="7" fill="#d9363e"/>
+            </g>
 
-            <defs>
-                <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="#d6e1fb"/>
-                    <stop offset="1" stop-color="#f3f6ff"/>
-                </linearGradient>
-
-                <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="#3552c9"/>
-                    <stop offset="1" stop-color="#121358"/>
-                </linearGradient>
-            </defs>
-
-            <rect width="520" height="240" fill="url(#sky)"/>
-
-            <circle cx="420" cy="62" r="32" fill="#ffffff" opacity=".75"/>
-            <ellipse cx="120" cy="58" rx="46" ry="10" fill="#fff" opacity=".85"/>
-            <ellipse cx="158" cy="50" rx="30" ry="8" fill="#fff" opacity=".85"/>
-
-            <path d="M0 156 L60 132 L120 150 L190 124 L270 152 L340 138 L420 156 L520 140 V176 H0Z"
-                  fill="#b6c6f0"/>
-
-            <rect y="164" width="520" height="80" fill="url(#sea)"/>
-
-            <path d="M118 150 H442 L412 192 H158Z" fill="#0a0b3a"/>
-            <path d="M124 158 H436 L431 166 H129Z" fill="#c93a3a"/>
-
-            <rect x="150" y="112" width="100" height="38" fill="#ffffff"/>
-            <rect x="170" y="90" width="60" height="22" fill="#eef1fb"/>
-            <rect x="176" y="97" width="48" height="8" fill="#2b4ad0"/>
-            <rect x="198" y="70" width="4" height="20" fill="#ffffff"/>
-            <rect x="236" y="96" width="16" height="16" fill="#121358"/>
-            <rect x="236" y="96" width="16" height="4" fill="#c93a3a"/>
-
-            <?php
-            $warna_peti = array(
-                '#c93a3a',
-                '#e0a030',
-                '#2b4ad0',
-                '#16875a',
-                '#8ea4ee',
-                '#e8ecf8'
-            );
-
-            for ($baris = 0; $baris < 3; $baris++) {
-                $jumlah_kolom = ($baris == 2) ? 3 : 5;
-
-                for ($kolom = 0; $kolom < $jumlah_kolom; $kolom++) {
-                    $x = 268 + $kolom * 30 + (($baris == 2) ? 30 : 0);
-                    $y = 135 - $baris * 17;
-                    $warna = $warna_peti[($baris * 2 + $kolom) % 6];
-
-                    echo '<rect x="' . $x . '" y="' . $y .
-                         '" width="28" height="15" rx="1.5" fill="' .
-                         $warna . '"/>';
-                }
-            }
-            ?>
-
-            <path d="M0 198 Q30 186 60 198 T120 198 T180 198 T240 198 T300 198 T360 198 T420 198 T480 198 T540 198 V240 H0Z"
-                  fill="#2b4ad0" opacity=".6"/>
-
-            <path d="M0 214 Q30 204 60 214 T120 214 T180 214 T240 214 T300 214 T360 214 T420 214 T480 214 T540 214 V240 H0Z"
-                  fill="#121358" opacity=".85"/>
-
+            <g class="db-ombak db-ombak-1">
+                <path d="M-40 160 q25 -14 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 V200 H-40 Z" fill="#2b46c4" opacity=".55"/>
+            </g>
+            <g class="db-ombak db-ombak-2">
+                <path d="M-60 168 q25 -14 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 V200 H-60 Z" fill="#2b46c4"/>
+            </g>
         </svg>
-
     </div>
-
 </section>
 
 
-<!-- ==========================================
-     KARTU STATISTIK
-========================================== -->
-
-<section class="stats">
-
+<!-- 4 KARTU STATISTIK -->
+<section class="db-stats">
     <?php foreach ($kartu as $k) { ?>
-
-        <a class="stat s-<?= e($k[3]) ?>"
-           href="pendaftaran.php<?= ($k[4] != '') ? '?status=' . urlencode($k[4]) : '' ?>">
-
-            <span class="si">
-                <?= ikon($k[2]) ?>
+        <a class="db-stat <?= $k[4] ?>" href="<?= e($k[5]) ?>">
+            <span class="db-stat-atas">
+                <span class="db-ikon"><?= ikon($k[3]) ?></span>
             </span>
-
-            <span class="sb">
-                <small><?= e($k[0]) ?></small>
-                <b><?= (int)$k[1] ?></b>
-            </span>
-
+            <span class="db-label"><?= e($k[0]) ?></span>
+            <b class="db-angka" data-ke="<?= (int)$k[1] ?>"><?= (int)$k[1] ?></b>
+            <span class="db-garis"><i style="--lebar:<?= (int)$k[6] ?>%"></i></span>
         </a>
-
     <?php } ?>
-
 </section>
 
-<!-- bagian grafik -->
-<section class="grafik-grid">
-    <div class="card panel">
+<!-- ANTRIAN HARI INI + GRAFIK  -->
+<div class="db-bawah">
+
+    <section class="db-kartu db-antrian">
+        <h2>Antrian Hari Ini</h2>
+        <p class="db-kecil">Sedang dilayani</p>
+        <div class="db-nomor"><?= $nomor_berjalan != '' ? e($nomor_berjalan) : '—' ?></div>
+        <ul class="db-info">
+            <li>Sisa antrian <b><?= (int)$sisa_antrian ?></b></li>
+            <li>Selesai hari ini <b><?= (int)$selesai_hari ?></b></li>
+        </ul>
+    </section>
+
+    <section class="db-kartu db-grafik">
         <h2>Pendaftaran per Bulan</h2>
-        <p class="sub">
-            Juli - Desember <?= $tahun_grafik ?>
-        </p>
-        <?php
-        grafik_render_batang($grafik_bulanan);
-        ?>
+        <p class="db-kecil"><?= e($periode) ?></p>
 
-    </div>
+        <div class="db-chart" role="img" aria-label="Grafik batang pendaftaran disetujui dan ditolak per bulan">
+            <!-- angka sumbu Y -->
+            <div class="db-y">
+                <?php for ($i = 0; $i <= 4; $i++) { ?>
+                    <span style="bottom:<?= $i * 25 ?>%"><?= $i * $langkah ?></span>
+                <?php } ?>
+            </div>
 
-    <div class="card panel">
-        <h2>Status Pendaftaran</h2>
-        <p class="sub">
-            <?= tgl($dari_grafik) ?>
-            s/d
-            <?= tgl($sampai_grafik) ?>
-        </p>
-        <?php
-        grafik_render_lingkaran($grafik_status);
-        ?>
-    </div>
-</section>
+            <!-- area batang -->
+            <div class="db-plot">
+                <?php for ($i = 0; $i <= 4; $i++) { ?>
+                    <i class="db-garis-bagi" style="bottom:<?= $i * 25 ?>%"></i>
+                <?php } ?>
 
-<?php include 'includes/footer.php'; ?>
+                <div class="db-grup-wrap">
+                    <?php $urut = 0; foreach ($data_bulan as $b) { ?>
+                        <div class="db-grup">
+                            <div class="db-batang-wrap">
+                                <?php
+                                $pasangan = array(array('hijau', $b['disetujui'], 'Disetujui'), array('merah', $b['ditolak'], 'Ditolak'));
+                                foreach ($pasangan as $p) {
+                                    if ($p[1] > 0) { ?>
+                                        <div class="db-batang <?= $p[0] ?>"
+                                             style="height:<?= round($p[1] / $batas_atas * 100, 2) ?>%; animation-delay:<?= round($urut * 0.14, 2) ?>s"
+                                             title="<?= e($b['label']) ?> - <?= $p[2] ?>: <?= (int)$p[1] ?>">
+                                            <em><?= (int)$p[1] ?></em>
+                                        </div>
+                                    <?php } else { ?>
+                                        <div class="db-batang kosong"></div>
+                                    <?php }
+                                    $urut++;
+                                } ?>
+                            </div>
+                        </div>
+                    <?php } ?>
+                </div>
+            </div>
+
+            <!-- nama bulan -->
+            <div class="db-x">
+                <?php foreach ($data_bulan as $b) { ?>
+                    <span><?= e($b['label']) ?></span>
+                <?php } ?>
+            </div>
+        </div>
+
+        <ul class="db-legend">
+            <li><span class="hijau"></span>Disetujui</li>
+            <li><span class="merah"></span>Ditolak</li>
+        </ul>
+    </section>
+
+</div>
+
+
+<script>
+(function () {
+    var hari  = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    var bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var kurangGerak = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function dua(n) { return (n < 10 ? '0' : '') + n; }
+
+    // ----- sapaan sesuai jam -----
+    function sapaan() {
+        var j = new Date().getHours();
+        if (j >= 4 && j < 11)  return 'Selamat pagi';
+        if (j >= 11 && j < 15) return 'Selamat siang';
+        if (j >= 15 && j < 18) return 'Selamat sore';
+        return 'Selamat malam';
+    }
+
+    // ----- jam berjalan -----
+    var elWaktu = document.getElementById('db-waktu');
+    function perbaruiWaktu() {
+        var s = new Date();
+        elWaktu.textContent = hari[s.getDay()] + ', ' + s.getDate() + ' ' + bulan[s.getMonth()] + ' ' + s.getFullYear()
+            + ' pukul ' + dua(s.getHours()) + '.' + dua(s.getMinutes()) + '.' + dua(s.getSeconds());
+    }
+    perbaruiWaktu();
+    setInterval(perbaruiWaktu, 1000);
+
+    // ----- teks sapaan diketik satu per satu -----
+    var hero  = document.querySelector('.db-hero');
+    var elTeks = document.getElementById('db-sapa-teks');
+    var kalimat = sapaan() + ', ' + hero.getAttribute('data-nama');
+    if (kurangGerak) {
+        elTeks.textContent = kalimat;
+    } else {
+        elTeks.textContent = '';
+        var i = 0;
+        var ketik = setInterval(function () {
+            i++;
+            elTeks.textContent = kalimat.slice(0, i);
+            if (i >= kalimat.length) clearInterval(ketik);
+        }, 55);
+    }
+
+    // ----- angka kartu naik dari 0 -----
+    var angka = document.querySelectorAll('.db-angka');
+    Array.prototype.forEach.call(angka, function (el) {
+        var tujuan = parseInt(el.getAttribute('data-ke'), 10) || 0;
+        if (kurangGerak || tujuan === 0) { el.textContent = tujuan; return; }
+        var mulai = null, lama = 900;
+        el.textContent = '0';
+        function langkah(t) {
+            if (mulai === null) mulai = t;
+            var p = Math.min(1, (t - mulai) / lama);
+            var halus = 1 - Math.pow(1 - p, 3);
+            el.textContent = Math.round(tujuan * halus);
+            if (p < 1) requestAnimationFrame(langkah);
+        }
+        requestAnimationFrame(langkah);
+    });
+})();
+</script>
+
+<?php include 'includes/footer.php'; ?>  
