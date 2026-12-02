@@ -5,6 +5,10 @@ $admin_login = cek_login($koneksi);
 
 $daftar_status = array('Menunggu Verifikasi', 'Disetujui', 'Ditolak');
 
+// Nama bulan (untuk dropdown filter bulan)
+$nama_bulan = array(1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
+                    'Agustus', 'September', 'Oktober', 'November', 'Desember');
+
 // Jumlah data per halaman khusus halaman ini
 define('PER_HALAMAN_PENDAFTARAN', 10);
 
@@ -115,6 +119,19 @@ $status = isset($_GET['status'])
     ? bersih($koneksi, $_GET['status'])
     : '';
 
+// filter bulan, format 2026-11 (divalidasi supaya aman)
+$bulan = isset($_GET['bulan']) ? $_GET['bulan'] : '';
+if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan)) {
+    $bulan = '';
+}
+
+// daftar bulan untuk dropdown: hanya Juli - Desember tahun ini
+$tahun_ini    = (int)date('Y');
+$daftar_bulan = array();
+for ($bl = 7; $bl <= 12; $bl++) {
+    $daftar_bulan[] = array('ym' => $tahun_ini . '-' . str_pad($bl, 2, '0', STR_PAD_LEFT));
+}
+
 
 // menyusun kondisi WHERE sesuai pencarian dan filter
 $kondisi = "1=1";
@@ -132,6 +149,11 @@ if ($q != '') {
 
 if ($status != '') {
     $kondisi .= " AND status = '$status'";
+}
+
+if ($bulan != '') {
+    $kondisi .= " AND tanggal >= '$bulan-01'
+                  AND tanggal < DATE_ADD('$bulan-01', INTERVAL 1 MONTH)";
 }
 
 
@@ -173,6 +195,13 @@ $js_tambahan   = array();   // kode popup ada langsung di bagian bawah halaman i
 include 'includes/header.php';
 ?>
 
+<style>
+/* Filter: pencarian + bulan + status */
+.filter-bar { display: flex; gap: 12px; padding: 20px; flex-wrap: wrap; }
+.filter-bar input[type="text"] { flex: 1; min-width: 200px; }
+.filter-bar select { min-width: 170px; }
+</style>
+
 
 <div class="phead">
     <div>
@@ -184,7 +213,27 @@ include 'includes/header.php';
 
 <section class="card tcard">
 
-    <?= kotak_pencarian($daftar_status) ?>
+    <form method="get" class="filter-bar">
+        <input type="text" name="q" placeholder="Cari data..."
+               value="<?= e(isset($_GET['q']) ? $_GET['q'] : '') ?>">
+
+        <select name="bulan" onchange="this.form.submit()">
+            <option value="">Semua Bulan</option>
+            <?php foreach ($daftar_bulan as $b) {
+                list($th, $bl) = explode('-', $b['ym']); ?>
+                <option value="<?= e($b['ym']) ?>" <?= ($bulan == $b['ym']) ? 'selected' : '' ?>>
+                    <?= $nama_bulan[(int)$bl] . ' ' . $th ?>
+                </option>
+            <?php } ?>
+        </select>
+
+        <select name="status" onchange="this.form.submit()">
+            <option value="">Semua Status</option>
+            <?php foreach ($daftar_status as $s) { ?>
+                <option value="<?= e($s) ?>" <?= ($status == $s) ? 'selected' : '' ?>><?= e($s) ?></option>
+            <?php } ?>
+        </select>
+    </form>
 
     <div class="tw">
         <table>
@@ -208,7 +257,7 @@ include 'includes/header.php';
                 <tr>
                     <td colspan="7">
                         <div class="empty">
-                            <?= ($q != '' || $status != '')
+                            <?= ($q != '' || $status != '' || $bulan != '')
                                 ? 'Tidak ada data yang cocok dengan pencarian.'
                                 : 'Belum ada data pendaftaran.' ?>
                         </div>

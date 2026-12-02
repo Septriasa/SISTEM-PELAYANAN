@@ -226,27 +226,9 @@ include 'includes/header.php';
         animation: db-melayang 6s ease-in-out infinite alternate;
     }
 
-    /* kilap yang lewat saat kartu disorot */
-    .db-stat::after {
-        content: "";
-        position: absolute;
-        z-index: -1;
-        top: 0;
-        bottom: 0;
-        left: -60%;
-        width: 40%;
-        background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent);
-        transform: skewX(-18deg);
-        opacity: 0;
-    }
-
     .db-stat:hover {
         transform: translateY(-5px);
         box-shadow: 0 16px 30px -10px var(--a1);
-    }
-
-    .db-stat:hover::after {
-        animation: db-kilap .9s ease;
     }
 
     .db-stat-atas {
@@ -257,6 +239,7 @@ include 'includes/header.php';
         margin-bottom: 14px;
     }
 
+    /* ikon kartu: diam (tanpa animasi) */
     .db-ikon {
         width: 44px;
         height: 44px;
@@ -265,16 +248,6 @@ include 'includes/header.php';
         place-items: center;
         background: #fff;
         box-shadow: 0 6px 14px -6px var(--a1);
-        animation: db-apung 3.4s ease-in-out infinite;
-        transition: transform .25s ease;
-    }
-
-    .db-stat:nth-child(2) .db-ikon { animation-delay: -.8s; }
-    .db-stat:nth-child(3) .db-ikon { animation-delay: -1.6s; }
-    .db-stat:nth-child(4) .db-ikon { animation-delay: -2.4s; }
-
-    .db-stat:hover .db-ikon {
-        transform: rotate(-8deg) scale(1.1);
     }
 
     .db-ikon .ic {
@@ -533,12 +506,10 @@ include 'includes/header.php';
     @keyframes db-muncul  { to { opacity: 1; } }
     @keyframes db-masuk   { from { opacity: 0; transform: translateY(26px) scale(.96); } }
     @keyframes db-melayang { from { transform: translate(0, 0) scale(1); } to { transform: translate(-24px, 18px) scale(1.18); } }
-    @keyframes db-apung   { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
-    @keyframes db-kilap   { 0% { left: -60%; opacity: 1; } 100% { left: 130%; opacity: 1; } }
     @keyframes db-kilau   { 0% { left: -40%; } 60%, 100% { left: 120%; } }
 
     @media (prefers-reduced-motion: reduce) {
-        .db-stat, .db-stat::before, .db-ikon, .db-garis i, .db-garis i::after { animation: none; }
+        .db-stat, .db-stat::before, .db-garis i, .db-garis i::after { animation: none; }
     }
 
     /* ---------- Layar kecil ---------- */
@@ -753,4 +724,4 @@ include 'includes/header.php';
 })();
 </script>
 
-<?php include 'includes/footer.php'; ?>  
+<?php include 'includes/footer.php'; ?>
