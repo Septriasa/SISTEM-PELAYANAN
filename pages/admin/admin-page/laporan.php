@@ -1,8 +1,8 @@
-
 <?php
 
-include 'assets/config/koneksi.php';
-include 'includes/fungsi.php';
+include_once __DIR__ . '/../../../assets/config/koneksi.php';
+include_once __DIR__ . '/../../../assets/component/fungsi.php';
+
 
 $admin_login = cek_login($koneksi);
 
@@ -255,7 +255,7 @@ $css_tambahan = array(
 
 $js_tambahan = array('laporan.js');
 
-include 'includes/header.php';
+include __DIR__ . '/../../../assets/component/header.php';
 
 ?>
 
@@ -470,4 +470,4 @@ include 'includes/header.php';
 
 <?php } ?>
 
-<?php include 'includes/footer.php'; ?>
+<?php include __DIR__ . '/../../../assets/component/footer.php'; ?>

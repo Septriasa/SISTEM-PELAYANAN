@@ -393,9 +393,14 @@ function tombol_status($id, $nilai, $kelas, $judul, $nama_ikon)
 // Form memakai method GET, jadi kata kunci muncul di alamat web (?q=...).
 function kotak_pencarian($daftar_status, $placeholder = 'Cari data...')
 {
-    $q = isset($_GET['q']) ? $_GET['q'] : '';
+    $page   = isset($_GET['page']) ? $_GET['page'] : '';
+    $q      = isset($_GET['q']) ? $_GET['q'] : '';
     $status = isset($_GET['status']) ? $_GET['status'] : '';
+
     $html  = '<form class="toolbar" method="get">';
+    if ($page !== '') {
+        $html .= '<input type="hidden" name="page" value="' . e($page) . '">';
+    }
     $html .= '<label class="search">' . ikon('search') . '<input type="search" name="q" placeholder="' . $placeholder . '" value="' . e($q) . '" aria-label="Cari data"></label>';
     if (count($daftar_status) > 0) {
         $html .= '<select class="sel" name="status" onchange="this.form.submit()" aria-label="Filter status"><option value="">Semua Status</option>';

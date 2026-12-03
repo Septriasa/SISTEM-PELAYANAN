@@ -1,15 +1,15 @@
 <?php
 // ==========================================================
-// File: login.php
+// File: pages/login.php
 // Fungsi: halaman login admin.
 // Username dan password dicek ke tabel "admin" di database.
 // ==========================================================
-include 'assets/config/koneksi.php';
-include 'includes/fungsi.php';
+require_once __DIR__ . '/../assets/config/koneksi.php';
+require_once __DIR__ . '/../assets/component/fungsi.php';
 
 // kalau sudah login, tidak perlu login lagi
 if (isset($_SESSION['admin_id'])) {
-    pindah('dashboard.php');
+    pindah('index.php?page=dashboard');
 }
 
 $error = '';
@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         // login berhasil: simpan id admin di session
         session_regenerate_id(true);
         $_SESSION['admin_id'] = $admin['id'];
-        pindah('dashboard.php');
+        pindah('index.php?page=dashboard');
     }
 }
 ?>
@@ -41,7 +41,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Login - KSOP TanjungWangi</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/css/style.css">
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
@@ -69,6 +68,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         <p class="hint">Akun awal: admin / admin123</p>
     </div>
 </div>
-<script src="js/login.js"></script>
+<script src="assets/js/login.js"></script>
 </body>
 </html>

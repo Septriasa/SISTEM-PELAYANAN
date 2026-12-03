@@ -1,6 +1,6 @@
 <?php
-include 'assets/config/koneksi.php';
-include 'includes/fungsi.php';
+include_once __DIR__ . '/../../../assets/config/koneksi.php';
+include_once __DIR__ . '/../../../assets/component/fungsi.php';
 $admin_login = cek_login($koneksi);
 
 $daftar_status = array('Menunggu Verifikasi', 'Disetujui', 'Ditolak');
@@ -36,10 +36,22 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $id   = (int)ambil_post('id');
 
     // alamat tujuan setelah selesai (tetap di halaman & filter yang sama)
-    $kembali = 'pendaftaran.php';
-    $balik   = ambil_post('kembali');
+    // Alamat tujuan setelah proses simpan atau hapus
+    $kembali = 'index.php?page=pendaftaran';
+    $balik = ambil_post('kembali');
+
     if ($balik != '' && preg_match('/^\?[A-Za-z0-9_=&%+.\-]*$/', $balik)) {
-        $kembali .= $balik;
+
+    // Ambil parameter filter dari URL sebelumnya
+    parse_str(substr($balik, 1), $parameter);
+
+    // Hapus parameter page agar tidak terjadi duplikasi
+    unset($parameter['page']);
+
+    // Pertahankan filter pencarian, status, dan bulan
+    if (!empty($parameter)) {
+        $kembali .= '&' . http_build_query($parameter);
+    }
     }
 
     // ----- UBAH data (termasuk memproses status) -----
@@ -192,7 +204,7 @@ $menu_aktif    = 'pendaftaran';
 $css_tambahan  = array('pendaftaran.css');
 $js_tambahan   = array();   // kode popup ada langsung di bagian bawah halaman ini
 
-include 'includes/header.php';
+include __DIR__ . '/../../../assets/component/header.php';
 ?>
 
 <style>
@@ -214,6 +226,7 @@ include 'includes/header.php';
 <section class="card tcard">
 
     <form method="get" class="filter-bar">
+    <input type="hidden" name="page" value="pendaftaran">
         <input type="text" name="q" placeholder="Cari data..."
                value="<?= e(isset($_GET['q']) ? $_GET['q'] : '') ?>">
 
@@ -307,11 +320,7 @@ include 'includes/header.php';
 
                             <?= tombol_ubah($r, 'ubahPendaftaran') ?>
 
-                            <?= tombol_hapus(
-                                'pendaftaran.php',
-                                $r['id'],
-                                $r['nama']
-                            ) ?>
+                            <?= tombol_hapus('index.php?page=pendaftaran', $r['id'], $r['nama']) ?>
 
                         </div>
                     </td>
@@ -428,7 +437,7 @@ function ubahPendaftaran(tombol) {
     // formulir
     var form = document.createElement('form');
     form.method = 'post';
-    form.action = 'pendaftaran.php';
+    form.action = 'index.php?page=pendaftaran';
     form.className = 'pd-form';
 
     var tersembunyi = [['aksi', 'simpan'], ['id', d.id], ['kembali', window.location.search]];
@@ -544,4 +553,4 @@ function lihatPendaftaran(tombol) {
 }
 </script>
 
-<?php include 'includes/footer.php'; ?>
+<?php include __DIR__ . '/../../../assets/component/footer.php'; ?>

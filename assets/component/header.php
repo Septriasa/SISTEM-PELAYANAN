@@ -1,5 +1,7 @@
 <?php
-require_once __DIR__ . '/../assets/config/koneksi.php';
+// 1. Perbaiki path koneksi (header.php berada di dalam assets/component/, jadi cukup mundur 1 folder ke assets/config/)
+require_once __DIR__ . '/../config/koneksi.php';
+
 $admin_login = $admin_login ?? [
     'nama' => 'Admin',
     'peran' => 'Administrator',
@@ -7,12 +9,13 @@ $admin_login = $admin_login ?? [
     'username' => 'admin'
 ];
 
+// 2. Ubah seluruh link menu sidebar ke format routing index.php?page=...
 $daftar_menu = array(
-    array('dashboard.php',  'Dashboard',        'home',   'dashboard'),
-    array('pendaftaran.php', 'Data Pendaftaran', 'users',  'pendaftaran'),
-    array('antrean.php',    'Nomor Antrian',    'ticket', 'antrean'),
-    array('laporan.php',    'Laporan',          'chart',  'laporan'),
-    array('admin.php',      'Kelola Admin',     'shield', 'admin')
+    array('index.php?page=dashboard',   'Dashboard',        'home',   'dashboard'),
+    array('index.php?page=pendaftaran', 'Data Pendaftaran', 'users',  'pendaftaran'),
+    array('index.php?page=antrean',     'Nomor Antrian',    'ticket', 'antrean'),
+    array('index.php?page=laporan',     'Laporan',          'chart',  'laporan'),
+    array('index.php?page=admin',       'Kelola Admin',     'shield', 'admin')
 );
 
 // angka kecil (badge) di samping menu = data yang perlu ditindaklanjuti
@@ -46,7 +49,8 @@ if (!is_array($css_tambahan)) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="assets/css/style.css">
 <?php foreach ($css_tambahan as $file_css) { ?>
-<link rel="stylesheet" href="assets/css/style.css<?= $file_css ?>">
+<!-- 3. Perbaiki loop CSS tambahan agar tidak menempel ke style.css -->
+<link rel="stylesheet" href="assets/css/<?= $file_css ?>">
 <?php } ?>
 </head>
 <body>
@@ -75,7 +79,8 @@ if (!is_array($css_tambahan)) {
         </nav>
 
         <div class="sb-foot">
-            <a class="nl out" href="logout.php" title="Keluar"><?= ikon('logout') ?><span class="lbl">Logout</span></a>
+            <!-- 4. Ubah link logout di sidebar ke index.php?page=logout -->
+            <a class="nl out" href="index.php?page=logout" title="Keluar"><?= ikon('logout') ?><span class="lbl">Logout</span></a>
         </div>
     </aside>
 
@@ -101,9 +106,10 @@ if (!is_array($css_tambahan)) {
                             <b><?= e($admin_login['nama']) ?></b>
                             <small><?= e($admin_login['peran']) ?> · <?= e($admin_login['email'] != '' ? $admin_login['email'] : $admin_login['username']) ?></small>
                         </div>
-                        <a href="admin.php?profil=1" class="pmenu-link"><?= ikon('user') ?>Profil Saya</a>
-                        <a href="admin.php" class="pmenu-link"><?= ikon('shield') ?>Kelola Admin</a>
-                        <a href="logout.php" class="pmenu-link dng"><?= ikon('logout') ?>Keluar</a>
+                        <!-- 5. Ubah seluruh link dropdown profil ke format routing -->
+                        <a href="index.php?page=admin&profil=1" class="pmenu-link"><?= ikon('user') ?>Profil Saya</a>
+                        <a href="index.php?page=admin" class="pmenu-link"><?= ikon('shield') ?>Kelola Admin</a>
+                        <a href="index.php?page=logout" class="pmenu-link dng"><?= ikon('logout') ?>Keluar</a>
                     </div>
                 </div>
             </div>

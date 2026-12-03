@@ -1,9 +1,9 @@
 <?php
-session_start();
-
-if (isset($_SESSION['admin_id'])) {
-    header("Location: dashboard.php");
-} else {
-    header("Location: login.php");
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
 }
-exit;
+
+require_once __DIR__ . '/assets/config/koneksi.php';
+require_once __DIR__ . '/assets/component/fungsi.php';
+require_once __DIR__ . '/route/web.php';
+?>

@@ -1,6 +1,6 @@
 <?php
-include 'assets/config/koneksi.php';
-include 'includes/fungsi.php';
+include_once __DIR__ . '/../../../assets/config/koneksi.php';
+include_once __DIR__ . '/../../../assets/component/fungsi.php';
 $admin_login = cek_login($koneksi);
 
 // BAGIAN UNTUK MENGHITUNG JUMLAH DATA
@@ -95,7 +95,7 @@ $menu_aktif    = 'dashboard';
 $css_tambahan  = array();
 $js_tambahan   = array(); 
 
-include 'includes/header.php';
+include __DIR__ . '/../../../assets/component/header.php';
 ?>
 
 <style>
@@ -724,4 +724,4 @@ include 'includes/header.php';
 })();
 </script>
 
-<?php include 'includes/footer.php'; ?>
+<?php include __DIR__ . '/../../../assets/component/footer.php'; ?>

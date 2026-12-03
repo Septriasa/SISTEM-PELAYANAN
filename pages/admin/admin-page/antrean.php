@@ -1,6 +1,7 @@
 <?php
-include 'assets/config/koneksi.php';
-include 'includes/fungsi.php';
+include_once __DIR__ . '/../../../assets/config/koneksi.php';
+include_once __DIR__ . '/../../../assets/component/fungsi.php';
+
 $admin_login = cek_login($koneksi);
 
 $daftar_status  = array('Menunggu', 'Dipanggil', 'Selesai', 'Di Tolak');
@@ -127,7 +128,7 @@ $judul_halaman = 'Nomor Antrian';
 $menu_aktif    = 'antrean';
 $css_tambahan  = array('antrean.css');
 $js_tambahan   = array();   // popup LIHAT ditulis langsung di bagian bawah halaman ini
-include 'includes/header.php';
+include __DIR__ . '/../../../assets/component/header.php';
 ?>
 
 <div class="phead">
@@ -212,4 +213,4 @@ function lihatDetailAntrian(tombol) {
 }
 </script>
 
-<?php include 'includes/footer.php'; ?>
+<?php include __DIR__ . '/../../../assets/component/footer.php'; ?>
