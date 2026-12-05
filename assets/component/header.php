@@ -50,7 +50,7 @@ if (!is_array($css_tambahan)) {
 <link rel="stylesheet" href="assets/css/style.css">
 <?php foreach ($css_tambahan as $file_css) { ?>
 <!-- 3. Perbaiki loop CSS tambahan agar tidak menempel ke style.css -->
-<link rel="stylesheet" href="assets/css/<?= $file_css ?>">
+<link rel="stylesheet" href="/ksop-php/assets/css/style.css?v=<?= filemtime(__DIR__ . '/../css/style.css') ?>">
 <?php } ?>
 </head>
 <body>

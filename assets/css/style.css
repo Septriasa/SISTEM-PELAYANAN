@@ -1506,14 +1506,13 @@ a.nl {
    justify-content:center
 }
 
-/* warna status "Di Tolak" (sama seperti status Ditolak di halaman lain) */
 .p-di-tolak{
    background:var(--red-50);
    color:var(--red)
 }
 
 
-/* PENDAFTARAN CSS-BAGIAN POP UP AKSI */
+/* PENDAFTARAN CSS - BAGIAN POP UP AKSI */
 .pd-x {
     width: 38px;
     height: 38px;
@@ -1556,4 +1555,140 @@ tr.baris-baru td {
 @keyframes pd-sorot {
     0%, 35% { background: var(--green-50); }
     100%    { background: transparent; }
+}
+
+.pf-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--line, #e6e9f5);
+}
+
+.pf-cari {
+    position: relative;
+    flex: 1 1 280px;
+    min-width: 220px;
+}
+
+.pf-pilih {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.pf-bar svg.pf-ikon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    width: 19px;
+    height: 19px;
+    transform: translateY(-50%);
+    fill: none;
+    stroke: #7b80a8;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+    transition: stroke .18s;
+}
+
+.pf-bar input[type="search"],
+.pf-bar select {
+    box-sizing: border-box;
+    height: 46px;
+    border: 1px solid var(--line, #dfe3f3);
+    border-radius: 12px;
+    background: #fff;
+    font: inherit;
+    font-size: 14.5px;
+    color: var(--ink, #181a45);
+    outline: none;
+    transition: border-color .18s, box-shadow .18s, background .18s;
+}
+
+.pf-bar input[type="search"] {
+    width: 100%;
+    padding: 0 16px 0 46px;
+}
+
+.pf-bar input[type="search"]::placeholder {
+    color: #9a9ec0;
+}
+
+.pf-bar select {
+    min-width: 190px;
+    padding: 0 44px 0 44px;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+}
+
+.pf-pilih::after {
+    content: "";
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    margin-top: -6px;
+    border-right: 2px solid #7b80a8;
+    border-bottom: 2px solid #7b80a8;
+    transform: rotate(45deg);
+    pointer-events: none;
+    transition: border-color .18s;
+}
+
+.pf-bar input[type="search"]:hover,
+.pf-bar select:hover {
+    border-color: #c4c9e6;
+}
+
+.pf-bar input[type="search"]:focus,
+.pf-bar select:focus {
+    border-color: var(--navy, #121358);
+    box-shadow: 0 0 0 4px rgba(18, 19, 88, .10);
+}
+
+.pf-cari:focus-within svg.pf-ikon,
+.pf-pilih:focus-within svg.pf-ikon {
+    stroke: var(--navy, #121358);
+}
+
+.pf-bar select.aktif {
+    border-color: var(--navy, #121358);
+    background: #f2f3ff;
+    color: var(--navy, #121358);
+    font-weight: 700;
+}
+
+.pf-pilih:has(select.aktif) svg.pf-ikon {
+    stroke: var(--navy, #121358);
+}
+
+.pf-reset {
+    display: inline-flex;
+    align-items: center;
+    height: 46px;
+    padding: 0 18px;
+    border-radius: 12px;
+    background: #eef0ff;
+    color: var(--navy, #121358);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background .18s, transform .18s;
+}
+
+.pf-reset:hover {
+    background: #e0e3ff;
+    transform: translateY(-1px);
+}
+
+@media (max-width: 760px) {
+    .pf-bar { padding: 16px; }
+    .pf-cari { flex-basis: 100%; }
+    .pf-pilih { flex: 1 1 100%; }
+    .pf-bar select { width: 100%; min-width: 0; }
+    .pf-reset { flex: 1 1 100%; justify-content: center; }
 }

@@ -4,15 +4,10 @@ include_once __DIR__ . '/../../../assets/component/fungsi.php';
 $admin_login = cek_login($koneksi);
 
 $daftar_status = array('Menunggu Verifikasi', 'Disetujui', 'Ditolak');
-
-// Nama bulan (untuk dropdown filter bulan)
 $nama_bulan = array(1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
                     'Agustus', 'September', 'Oktober', 'November', 'Desember');
 
-// Jumlah data per halaman khusus halaman ini
 define('PER_HALAMAN_PENDAFTARAN', 10);
-
-// Membuat nomor antrean berikutnya: 4 digit (0001, 0002, ...), berlanjut per bulan pendaftaran
 function buat_nomor_antrean($koneksi, $tanggal)
 {
     $bulan = date('Y-m', strtotime($tanggal));
@@ -28,27 +23,17 @@ function buat_nomor_antrean($koneksi, $tanggal)
     return str_pad($baru, 4, '0', STR_PAD_LEFT);
 }
 
-
-// ========== BAGIAN 1: memproses form (UBAH / HAPUS) ==========
+//BAGIAN 1: memproses form (UBAH / HAPUS)
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     $aksi = ambil_post('aksi');
     $id   = (int)ambil_post('id');
-
-    // alamat tujuan setelah selesai (tetap di halaman & filter yang sama)
-    // Alamat tujuan setelah proses simpan atau hapus
     $kembali = 'index.php?page=pendaftaran';
     $balik = ambil_post('kembali');
 
     if ($balik != '' && preg_match('/^\?[A-Za-z0-9_=&%+.\-]*$/', $balik)) {
-
-    // Ambil parameter filter dari URL sebelumnya
     parse_str(substr($balik, 1), $parameter);
-
-    // Hapus parameter page agar tidak terjadi duplikasi
     unset($parameter['page']);
-
-    // Pertahankan filter pencarian, status, dan bulan
     if (!empty($parameter)) {
         $kembali .= '&' . http_build_query($parameter);
     }
@@ -61,8 +46,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $telepon = bersih($koneksi, ambil_post('telepon'));
         $tanggal = bersih($koneksi, ambil_post('tanggal'));
         $status  = ambil_post('status');
-
-        // jenis layanan diisi oleh pengguna, admin tidak mengubahnya
         $lama = ambil_satu($koneksi, "SELECT nama, status, Nomor_Antrian FROM pendaftaran WHERE id=$id");
 
         if (!$lama) {
@@ -78,7 +61,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             set_pesan('Pilih status Disetujui atau Ditolak.', 'err');
 
         } else {
-            // nomor antrean dibuat otomatis saat pertama kali diproses (disetujui / ditolak)
             $set_nomor = '';
             if (in_array($status, array('Disetujui', 'Ditolak')) && empty($lama['Nomor_Antrian'])) {
                 $set_nomor = ", Nomor_Antrian='" . buat_nomor_antrean($koneksi, $tanggal) . "'";
@@ -101,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 catat_aktivitas($koneksi, 'edit', 'Pendaftaran diperbarui: ' . ambil_post('nama'));
             }
 
-            $_SESSION['baris_ubah'] = $id;   // baris ini disorot setelah kembali
+            $_SESSION['baris_ubah'] = $id;  
             set_pesan('Data pendaftaran berhasil diperbarui.');
         }
     }
@@ -122,16 +104,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     pindah($kembali);
 }
 
-
-// ========== BAGIAN 2: mengambil data untuk ditampilkan ==========
-
 $q = isset($_GET['q']) ? bersih($koneksi, $_GET['q']) : '';
 
 $status = isset($_GET['status'])
     ? bersih($koneksi, $_GET['status'])
     : '';
 
-// filter bulan, format 2026-11 (divalidasi supaya aman)
 $bulan = isset($_GET['bulan']) ? $_GET['bulan'] : '';
 if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan)) {
     $bulan = '';
@@ -178,7 +156,6 @@ $total = hitung(
 $halaman = halaman_sekarang($total, PER_HALAMAN_PENDAFTARAN);
 $mulai   = ($halaman - 1) * PER_HALAMAN_PENDAFTARAN;
 
-
 // mengambil data pendaftaran
 $data = ambil_semua(
     $koneksi,
@@ -188,7 +165,6 @@ $data = ambil_semua(
     LIMIT $mulai, " . PER_HALAMAN_PENDAFTARAN
 );
 
-
 // baris yang baru saja diubah (untuk disorot sekali)
 $baris_ubah = 0;
 if (isset($_SESSION['baris_ubah'])) {
@@ -196,24 +172,13 @@ if (isset($_SESSION['baris_ubah'])) {
     unset($_SESSION['baris_ubah']);
 }
 
-
-// ========== BAGIAN 3: tampilan (HTML) ==========
-
 $judul_halaman = 'Data Pendaftaran';
 $menu_aktif    = 'pendaftaran';
 $css_tambahan  = array('pendaftaran.css');
-$js_tambahan   = array();   // kode popup ada langsung di bagian bawah halaman ini
+$js_tambahan   = array();  
 
 include __DIR__ . '/../../../assets/component/header.php';
 ?>
-
-<style>
-/* Filter: pencarian + bulan + status */
-.filter-bar { display: flex; gap: 12px; padding: 20px; flex-wrap: wrap; }
-.filter-bar input[type="text"] { flex: 1; min-width: 200px; }
-.filter-bar select { min-width: 170px; }
-</style>
-
 
 <div class="phead">
     <div>
@@ -225,27 +190,44 @@ include __DIR__ . '/../../../assets/component/header.php';
 
 <section class="card tcard">
 
-    <form method="get" class="filter-bar">
-    <input type="hidden" name="page" value="pendaftaran">
-        <input type="text" name="q" placeholder="Cari data..."
-               value="<?= e(isset($_GET['q']) ? $_GET['q'] : '') ?>">
+    <form method="get" class="pf-bar">
+        <input type="hidden" name="page" value="pendaftaran">
 
-        <select name="bulan" onchange="this.form.submit()">
-            <option value="">Semua Bulan</option>
-            <?php foreach ($daftar_bulan as $b) {
-                list($th, $bl) = explode('-', $b['ym']); ?>
-                <option value="<?= e($b['ym']) ?>" <?= ($bulan == $b['ym']) ? 'selected' : '' ?>>
-                    <?= $nama_bulan[(int)$bl] . ' ' . $th ?>
-                </option>
-            <?php } ?>
-        </select>
+        <!-- pencarian -->
+        <label class="pf-cari">
+            <svg class="pf-ikon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input type="search" name="q" placeholder="Cari nama, layanan, nomor antrean..."
+                   value="<?= e(isset($_GET['q']) ? $_GET['q'] : '') ?>" aria-label="Cari data pendaftaran">
+        </label>
 
-        <select name="status" onchange="this.form.submit()">
-            <option value="">Semua Status</option>
-            <?php foreach ($daftar_status as $s) { ?>
-                <option value="<?= e($s) ?>" <?= ($status == $s) ? 'selected' : '' ?>><?= e($s) ?></option>
-            <?php } ?>
-        </select>
+        <!-- pilih bulan -->
+        <div class="pf-pilih">
+            <svg class="pf-ikon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+            <select name="bulan" class="<?= ($bulan != '') ? 'aktif' : '' ?>" onchange="this.form.submit()" aria-label="Filter bulan">
+                <option value="">Semua Bulan</option>
+                <?php foreach ($daftar_bulan as $b) {
+                    list($th, $bl) = explode('-', $b['ym']); ?>
+                    <option value="<?= e($b['ym']) ?>" <?= ($bulan == $b['ym']) ? 'selected' : '' ?>>
+                        <?= $nama_bulan[(int)$bl] . ' ' . $th ?>
+                    </option>
+                <?php } ?>
+            </select>
+        </div>
+
+        <!-- pilih status -->
+        <div class="pf-pilih">
+            <svg class="pf-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
+            <select name="status" class="<?= ($status != '') ? 'aktif' : '' ?>" onchange="this.form.submit()" aria-label="Filter status">
+                <option value="">Semua Status</option>
+                <?php foreach ($daftar_status as $s) { ?>
+                    <option value="<?= e($s) ?>" <?= ($status == $s) ? 'selected' : '' ?>><?= e($s) ?></option>
+                <?php } ?>
+            </select>
+        </div>
+
+        <?php if ($q != '' || $status != '' || $bulan != '') { ?>
+            <a class="pf-reset" href="index.php?page=pendaftaran">Atur ulang</a>
+        <?php } ?>
     </form>
 
     <div class="tw">
@@ -339,218 +321,208 @@ include __DIR__ . '/../../../assets/component/header.php';
 
 
 <script>
-// ============================================================
-// pendaftaran.js
-// Popup "Ubah Pendaftaran" + popup konfirmasi "Apakah anda yakin...?"
-// Popup LIHAT tetap memakai bukaLihat() bawaan project.
-// ============================================================
-
-// Membuat elemen HTML dengan aman (isi teks tidak pernah dibaca sebagai HTML)
-function pdEl(tag, kelas, teks) {
-    var el = document.createElement(tag);
-    if (kelas) el.className = kelas;
-    if (teks !== undefined) el.textContent = teks;
-    return el;
-}
-
-// Membuat satu kolom form: label + input
-function pdField(label, input, wajib, penuh) {
-    var wrap = pdEl('div', 'fld' + (penuh ? ' full' : ''));
-    var lab = pdEl('label', '', label + ' ');
-    if (wajib) lab.appendChild(pdEl('i', '', '*'));
-    wrap.appendChild(lab);
-    wrap.appendChild(input);
-    return wrap;
-}
-
-function pdInput(tipe, nama, nilai) {
-    var el = document.createElement('input');
-    el.type = tipe;
-    if (nama) el.name = nama;
-    el.value = nilai || '';
-    return el;
-}
-
-// Menutup popup paling atas
-function pdTutup(back) {
-    if (back && back.parentNode) back.parentNode.removeChild(back);
-}
-
-// ---------- Popup konfirmasi: "Apakah anda yakin ingin merubah data tersebut?" ----------
-function pdKonfirmasi(pesan, saatIya) {
-    var back = pdEl('div', 'mback pd-konfirmasi');
-    back.setAttribute('role', 'dialog');
-    back.setAttribute('aria-modal', 'true');
-    back.style.zIndex = 150;   // di atas popup Ubah
-
-    var box = pdEl('div', 'mbox pd-kecil');
-    var head = pdEl('div', 'mhead');
-    head.appendChild(pdEl('h3', '', 'Konfirmasi'));
-    var body = pdEl('div', 'mbody');
-    body.appendChild(pdEl('p', 'confirm', pesan));
-
-    var foot = pdEl('div', 'mfoot');
-    var tidak = pdEl('button', 'btn ghost', 'Tidak');
-    tidak.type = 'button';
-    var iya = pdEl('button', 'btn', 'Iya');
-    iya.type = 'button';
-    foot.appendChild(tidak);
-    foot.appendChild(iya);
-
-    box.appendChild(head);
-    box.appendChild(body);
-    box.appendChild(foot);
-    back.appendChild(box);
-    document.body.appendChild(back);
-    iya.focus();
-
-    tidak.onclick = function () { pdTutup(back); };
-    iya.onclick = function () {
-        iya.disabled = true;
-        tidak.disabled = true;
-        saatIya();
-    };
-    back.addEventListener('click', function (ev) {
-        if (ev.target === back) pdTutup(back);
-    });
-}
-
-// ---------- Popup UBAH pendaftaran ----------
-function ubahPendaftaran(tombol) {
-    var d = JSON.parse(tombol.dataset.json);
-
-    var back = pdEl('div', 'mback pd-ubah');
-    back.setAttribute('role', 'dialog');
-    back.setAttribute('aria-modal', 'true');
-
-    var box = pdEl('div', 'mbox');
-
-    // kepala popup
-    var head = pdEl('div', 'mhead');
-    head.appendChild(pdEl('h3', '', 'Ubah Pendaftaran'));
-    var x = pdEl('button', 'pd-x');
-    x.type = 'button';
-    x.setAttribute('aria-label', 'Tutup');
-    x.textContent = '×';
-    head.appendChild(x);
-
-    // formulir
-    var form = document.createElement('form');
-    form.method = 'post';
-    form.action = 'index.php?page=pendaftaran';
-    form.className = 'pd-form';
-
-    var tersembunyi = [['aksi', 'simpan'], ['id', d.id], ['kembali', window.location.search]];
-    tersembunyi.forEach(function (h) {
-        form.appendChild(pdInput('hidden', h[0], h[1]));
-    });
-
-    var body = pdEl('div', 'mbody');
-    var grid = pdEl('div', 'fgrid');
-
-    var nama = pdInput('text', 'nama', d.nama);
-    nama.required = true;
-    nama.placeholder = 'Contoh: Andi Pratama';
-    grid.appendChild(pdField('Nama Lengkap', nama, true));
-
-    // Jenis layanan: diisi oleh pengguna saat mendaftar, admin hanya melihat
-    var layanan = pdInput('text', '', d.Jenis_Layanan || '-');
-    layanan.readOnly = true;
-    layanan.tabIndex = -1;
-    grid.appendChild(pdField('Jenis Layanan', layanan, false));
-
-    var email = pdInput('email', 'email', d.email);
-    email.placeholder = 'nama@email.co.id';
-    grid.appendChild(pdField('Email', email, false));
-
-    var telepon = pdInput('tel', 'telepon', d.telepon);
-    telepon.placeholder = '0812-0000-0000';
-    grid.appendChild(pdField('Telepon', telepon, false));
-
-    var tanggal = pdInput('date', 'tanggal', d.tanggal);
-    tanggal.required = true;
-    grid.appendChild(pdField('Tanggal Daftar', tanggal, true));
-
-    // Status: di sinilah admin memproses Disetujui / Ditolak
-    var status = document.createElement('select');
-    status.name = 'status';
-    status.required = true;
-    if (d.status !== 'Disetujui' && d.status !== 'Ditolak') {
-        // pendaftaran baru yang belum diproses: admin wajib memilih dulu
-        var kosong = document.createElement('option');
-        kosong.value = '';
-        kosong.textContent = 'Pilih status...';
-        kosong.disabled = true;
-        kosong.selected = true;
-        status.appendChild(kosong);
+    function pdEl(tag, kelas, teks) {
+        var el = document.createElement(tag);
+        if (kelas) el.className = kelas;
+        if (teks !== undefined) el.textContent = teks;
+        return el;
     }
-    ['Disetujui', 'Ditolak'].forEach(function (s) {
-        var o = document.createElement('option');
-        o.value = s;
-        o.textContent = s;
-        if (s === d.status) o.selected = true;
-        status.appendChild(o);
-    });
-    grid.appendChild(pdField('Status', status, true));
 
-    // Nomor antrean: otomatis, dibuat saat status pertama kali diproses
-    var nomor = pdInput('text', '', d.Nomor_Antrian ? d.Nomor_Antrian : 'Otomatis setelah diproses');
-    nomor.readOnly = true;
-    nomor.tabIndex = -1;
-    grid.appendChild(pdField('Nomor Antrean', nomor, false));
+    function pdField(label, input, wajib, penuh) {
+        var wrap = pdEl('div', 'fld' + (penuh ? ' full' : ''));
+        var lab = pdEl('label', '', label + ' ');
+        if (wajib) lab.appendChild(pdEl('i', '', '*'));
+        wrap.appendChild(lab);
+        wrap.appendChild(input);
+        return wrap;
+    }
 
-    body.appendChild(grid);
-    form.appendChild(body);
+    function pdInput(tipe, nama, nilai) {
+        var el = document.createElement('input');
+        el.type = tipe;
+        if (nama) el.name = nama;
+        el.value = nilai || '';
+        return el;
+    }
 
-    // kaki popup
-    var foot = pdEl('div', 'mfoot');
-    var kembali = pdEl('button', 'btn ghost', 'Kembali');
-    kembali.type = 'button';
-    var simpan = pdEl('button', 'btn', 'Simpan Perubahan');
-    simpan.type = 'submit';
-    foot.appendChild(kembali);
-    foot.appendChild(simpan);
-    form.appendChild(foot);
+    // Menutup popup paling atas
+    function pdTutup(back) {
+        if (back && back.parentNode) back.parentNode.removeChild(back);
+    }
 
-    box.appendChild(head);
-    box.appendChild(form);
-    back.appendChild(box);
-    document.body.appendChild(back);
-    nama.focus();
+    // ---------- Popup konfirmasi: "Apakah anda yakin ingin merubah data tersebut?" ----------
+    function pdKonfirmasi(pesan, saatIya) {
+        var back = pdEl('div', 'mback pd-konfirmasi');
+        back.setAttribute('role', 'dialog');
+        back.setAttribute('aria-modal', 'true');
+        back.style.zIndex = 150;   
 
-    // tutup popup
-    x.onclick = kembali.onclick = function () { pdTutup(back); };
-    back.addEventListener('mousedown', function (ev) {
-        if (ev.target === back) pdTutup(back);
-    });
-    back.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Escape' && !document.querySelector('.pd-konfirmasi')) pdTutup(back);
-    });
+        var box = pdEl('div', 'mbox pd-kecil');
+        var head = pdEl('div', 'mhead');
+        head.appendChild(pdEl('h3', '', 'Konfirmasi'));
+        var body = pdEl('div', 'mbody');
+        body.appendChild(pdEl('p', 'confirm', pesan));
 
-    // Simpan Perubahan -> tanya dulu "Apakah anda yakin...?"
-    form.addEventListener('submit', function (ev) {
-        ev.preventDefault();
-        if (!form.reportValidity()) return;
-        pdKonfirmasi('Apakah anda yakin ingin merubah data tersebut?', function () {
-            form.submit();   // Iya -> simpan, lalu kembali ke Data Pendaftaran
+        var foot = pdEl('div', 'mfoot');
+        var tidak = pdEl('button', 'btn ghost', 'Tidak');
+        tidak.type = 'button';
+        var iya = pdEl('button', 'btn', 'Iya');
+        iya.type = 'button';
+        foot.appendChild(tidak);
+        foot.appendChild(iya);
+
+        box.appendChild(head);
+        box.appendChild(body);
+        box.appendChild(foot);
+        back.appendChild(box);
+        document.body.appendChild(back);
+        iya.focus();
+
+        tidak.onclick = function () { pdTutup(back); };
+        iya.onclick = function () {
+            iya.disabled = true;
+            tidak.disabled = true;
+            saatIya();
+        };
+        back.addEventListener('click', function (ev) {
+            if (ev.target === back) pdTutup(back);
         });
-    });
-}
+    }
 
-// ---------- Popup LIHAT detail ----------
-function lihatPendaftaran(tombol) {
-    var d = JSON.parse(tombol.dataset.json);
+    // bagian pop up ubah pendaftaran
+    function ubahPendaftaran(tombol) {
+        var d = JSON.parse(tombol.dataset.json);
 
-    bukaLihat('Detail Pendaftaran', [
-        ['Nama Lengkap',    d.nama],
-        ['Jenis Layanan',   d.Jenis_Layanan],
-        ['Nomor Antrean',   d.Nomor_Antrian ? d.Nomor_Antrian : '-'],
-        ['Email',           d.email],
-        ['Telepon',         d.telepon],
-        ['Tanggal Daftar',  tgl(d.tanggal)],
-        ['Status',          pill(d.status), true]
-    ]);   // hanya tombol "Tutup" (sama seperti popup lihat di halaman Antrian)
-}
+        var back = pdEl('div', 'mback pd-ubah');
+        back.setAttribute('role', 'dialog');
+        back.setAttribute('aria-modal', 'true');
+
+        var box = pdEl('div', 'mbox');
+
+        // kepala popup
+        var head = pdEl('div', 'mhead');
+        head.appendChild(pdEl('h3', '', 'Ubah Pendaftaran'));
+        var x = pdEl('button', 'pd-x');
+        x.type = 'button';
+        x.setAttribute('aria-label', 'Tutup');
+        x.textContent = '×';
+        head.appendChild(x);
+
+        // formulir
+        var form = document.createElement('form');
+        form.method = 'post';
+        form.action = 'index.php?page=pendaftaran';
+        form.className = 'pd-form';
+
+        var tersembunyi = [['aksi', 'simpan'], ['id', d.id], ['kembali', window.location.search]];
+        tersembunyi.forEach(function (h) {
+            form.appendChild(pdInput('hidden', h[0], h[1]));
+        });
+
+        var body = pdEl('div', 'mbody');
+        var grid = pdEl('div', 'fgrid');
+
+        var nama = pdInput('text', 'nama', d.nama);
+        nama.required = true;
+        nama.placeholder = 'Contoh: Andi Pratama';
+        grid.appendChild(pdField('Nama Lengkap', nama, true));
+
+        // Jenis layanan
+        var layanan = pdInput('text', '', d.Jenis_Layanan || '-');
+        layanan.readOnly = true;
+        layanan.tabIndex = -1;
+        grid.appendChild(pdField('Jenis Layanan', layanan, false));
+
+        var email = pdInput('email', 'email', d.email);
+        email.placeholder = 'nama@email.co.id';
+        grid.appendChild(pdField('Email', email, false));
+
+        var telepon = pdInput('tel', 'telepon', d.telepon);
+        telepon.placeholder = '0812-0000-0000';
+        grid.appendChild(pdField('Telepon', telepon, false));
+
+        var tanggal = pdInput('date', 'tanggal', d.tanggal);
+        tanggal.required = true;
+        grid.appendChild(pdField('Tanggal Daftar', tanggal, true));
+
+        // bagian status: dropdown Disetujui / Ditolak, wajib diisi jika belum diproses
+        var status = document.createElement('select');
+        status.name = 'status';
+        status.required = true;
+        if (d.status !== 'Disetujui' && d.status !== 'Ditolak') {
+            var kosong = document.createElement('option');
+            kosong.value = '';
+            kosong.textContent = 'Pilih status...';
+            kosong.disabled = true;
+            kosong.selected = true;
+            status.appendChild(kosong);
+        }
+        ['Disetujui', 'Ditolak'].forEach(function (s) {
+            var o = document.createElement('option');
+            o.value = s;
+            o.textContent = s;
+            if (s === d.status) o.selected = true;
+            status.appendChild(o);
+        });
+        grid.appendChild(pdField('Status', status, true));
+
+        // Nomor antrian otomatis, dibuat saat status pertama kali diproses
+        var nomor = pdInput('text', '', d.Nomor_Antrian ? d.Nomor_Antrian : 'Otomatis setelah diproses');
+        nomor.readOnly = true;
+        nomor.tabIndex = -1;
+        grid.appendChild(pdField('Nomor Antrean', nomor, false));
+
+        body.appendChild(grid);
+        form.appendChild(body);
+
+        // kaki popup
+        var foot = pdEl('div', 'mfoot');
+        var kembali = pdEl('button', 'btn ghost', 'Kembali');
+        kembali.type = 'button';
+        var simpan = pdEl('button', 'btn', 'Simpan Perubahan');
+        simpan.type = 'submit';
+        foot.appendChild(kembali);
+        foot.appendChild(simpan);
+        form.appendChild(foot);
+
+        box.appendChild(head);
+        box.appendChild(form);
+        back.appendChild(box);
+        document.body.appendChild(back);
+        nama.focus();
+
+        // tutup popup
+        x.onclick = kembali.onclick = function () { pdTutup(back); };
+        back.addEventListener('mousedown', function (ev) {
+            if (ev.target === back) pdTutup(back);
+        });
+        back.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape' && !document.querySelector('.pd-konfirmasi')) pdTutup(back);
+        });
+
+        form.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            if (!form.reportValidity()) return;
+            pdKonfirmasi('Apakah anda yakin ingin merubah data tersebut?', function () {
+                form.submit();  
+            });
+        });
+    }
+
+    // Bagian pop up lihat detail pendaftaran
+    function lihatPendaftaran(tombol) {
+        var d = JSON.parse(tombol.dataset.json);
+
+        bukaLihat('Detail Pendaftaran', [
+            ['Nama Lengkap',    d.nama],
+            ['Jenis Layanan',   d.Jenis_Layanan],
+            ['Nomor Antrean',   d.Nomor_Antrian ? d.Nomor_Antrian : '-'],
+            ['Email',           d.email],
+            ['Telepon',         d.telepon],
+            ['Tanggal Daftar',  tgl(d.tanggal)],
+            ['Status',          pill(d.status), true]
+        ]);   
+    }
 </script>
 
 <?php include __DIR__ . '/../../../assets/component/footer.php'; ?>
