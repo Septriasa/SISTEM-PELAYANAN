@@ -226,6 +226,9 @@ include __DIR__ . '/../../../assets/component/header.php';
         animation: db-melayang 6s ease-in-out infinite alternate;
     }
 
+    /* efek menonjol saat disorot tetap ada; kursor biasa karena kartu tidak pindah halaman */
+    .db-stat { cursor: default; }
+
     .db-stat:hover {
         transform: translateY(-5px);
         box-shadow: 0 16px 30px -10px var(--a1);
@@ -579,14 +582,14 @@ include __DIR__ . '/../../../assets/component/header.php';
 <!-- 4 KARTU STATISTIK -->
 <section class="db-stats">
     <?php foreach ($kartu as $k) { ?>
-        <a class="db-stat <?= $k[4] ?>" href="<?= e($k[5]) ?>">
+        <div class="db-stat <?= $k[4] ?>">
             <span class="db-stat-atas">
                 <span class="db-ikon"><?= ikon($k[3]) ?></span>
             </span>
             <span class="db-label"><?= e($k[0]) ?></span>
             <b class="db-angka" data-ke="<?= (int)$k[1] ?>"><?= (int)$k[1] ?></b>
             <span class="db-garis"><i style="--lebar:<?= (int)$k[6] ?>%"></i></span>
-        </a>
+        </div>
     <?php } ?>
 </section>
 
