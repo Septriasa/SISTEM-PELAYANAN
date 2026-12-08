@@ -29,7 +29,8 @@ CREATE TABLE pendaftaran (
   telepon VARCHAR(30),
   tanggal DATE NOT NULL,
   status VARCHAR(30) NOT NULL DEFAULT 'Menunggu Verifikasi',
-  Nomor_Antrian VARCHAR(10) NULL DEFAULT NULL  -- dibuat otomatis saat disetujui / ditolak
+  Nomor_Antrian VARCHAR(10) NULL DEFAULT NULL, -- mulai lagi dari 0001 setiap ganti hari
+  keterangan VARCHAR(50) NULL DEFAULT NULL     -- "Lewat waktu" bila ditolak otomatis karena lewat hari
 );
 
 -- Tabel permohonan layanan kapal
@@ -87,66 +88,66 @@ INSERT INTO admin (nama, username, email, password, peran, status) VALUES
 ('Rina Kartika', 'operator', 'rina.kartika@ksop.co.id', '$2y$10$HzZlrCIRO/ZFNmEnTpmCaOC5nRo54wcA87mAmcHgLiutXhZFwM23W', 'Operator', 'Aktif');
 
 -- Data pendaftaran Juli - Desember 2026 (untuk filter bulan di halaman Data Pendaftaran).
--- Nomor antrean berlanjut per bulan. Data November (0015 - 0026) disamakan dengan data
--- Nomor Antrian: nama, jenis layanan, dan nomor antrean sama.
+-- Nomor antrean MULAI LAGI dari 0001 di setiap tanggal (beda hari = antrean baru).
+-- Data 27 November disamakan dengan data Nomor Antrian: nama dan nomor antrean sama.
 INSERT INTO pendaftaran (nama, Jenis_Layanan, email, telepon, tanggal, status, Nomor_Antrian) VALUES
 -- Juli 2026
 ('Budi Santoso', 'Perpanjang', 'budi.santoso@contoh.co.id', '0812-6000-0001', '2026-07-03', 'Disetujui', '0001'),
-('Siti Rahmawati', 'Sign On/Off', 'siti.rahmawati@contoh.co.id', '0812-6000-0002', '2026-07-10', 'Disetujui', '0002'),
-('Agus Prasetyo', 'Masa Layar', 'agus.prasetyo@contoh.co.id', '0812-6000-0003', '2026-07-17', 'Ditolak', '0003'),
-('Rina Marlina', 'Buku Baru', 'rina.marlina@contoh.co.id', '0812-6000-0004', '2026-07-24', 'Disetujui', '0004'),
+('Siti Rahmawati', 'Sign On/Off', 'siti.rahmawati@contoh.co.id', '0812-6000-0002', '2026-07-10', 'Disetujui', '0001'),
+('Agus Prasetyo', 'Masa Layar', 'agus.prasetyo@contoh.co.id', '0812-6000-0003', '2026-07-17', 'Ditolak', '0001'),
+('Rina Marlina', 'Buku Baru', 'rina.marlina@contoh.co.id', '0812-6000-0004', '2026-07-24', 'Disetujui', '0001'),
 -- Agustus 2026
 ('Dedi Kurniawan', 'Perpanjang', 'dedi.kurniawan@contoh.co.id', '0812-6000-0005', '2026-08-04', 'Disetujui', '0001'),
-('Maya Puspita', 'Masa Layar', 'maya.puspita@contoh.co.id', '0812-6000-0006', '2026-08-12', 'Disetujui', '0002'),
-('Hasan Basri', 'Sign On/Off', 'hasan.basri@contoh.co.id', '0812-6000-0007', '2026-08-19', 'Ditolak', '0003'),
-('Lestari Dewi', 'Buku Baru', 'lestari.dewi@contoh.co.id', '0812-6000-0008', '2026-08-26', 'Disetujui', '0004'),
+('Maya Puspita', 'Masa Layar', 'maya.puspita@contoh.co.id', '0812-6000-0006', '2026-08-12', 'Disetujui', '0001'),
+('Hasan Basri', 'Sign On/Off', 'hasan.basri@contoh.co.id', '0812-6000-0007', '2026-08-19', 'Ditolak', '0001'),
+('Lestari Dewi', 'Buku Baru', 'lestari.dewi@contoh.co.id', '0812-6000-0008', '2026-08-26', 'Disetujui', '0001'),
 -- September 2026
 ('Joko Susilo', 'Buku Baru', 'joko.susilo@contoh.co.id', '0812-6000-0009', '2026-09-03', 'Ditolak', '0001'),
-('Lia Anggraini', 'Perpanjang', 'lia.anggraini@contoh.co.id', '0812-6000-0010', '2026-09-09', 'Disetujui', '0002'),
-('Made Wirawan', 'Masa Layar', 'made.wirawan@contoh.co.id', '0812-6000-0011', '2026-09-15', 'Disetujui', '0003'),
-('Nur Hidayat', 'Sign On/Off', 'nur.hidayat@contoh.co.id', '0812-6000-0012', '2026-09-21', 'Disetujui', '0004'),
+('Lia Anggraini', 'Perpanjang', 'lia.anggraini@contoh.co.id', '0812-6000-0010', '2026-09-09', 'Disetujui', '0001'),
+('Made Wirawan', 'Masa Layar', 'made.wirawan@contoh.co.id', '0812-6000-0011', '2026-09-15', 'Disetujui', '0001'),
+('Nur Hidayat', 'Sign On/Off', 'nur.hidayat@contoh.co.id', '0812-6000-0012', '2026-09-21', 'Disetujui', '0001'),
 -- Oktober 2026
 ('Rudi Hartono', 'Perpanjang', 'rudi.hartono@contoh.co.id', '0812-6000-0013', '2026-10-05', 'Disetujui', '0001'),
-('Sari Indah', 'Buku Baru', 'sari.indah@contoh.co.id', '0812-6000-0014', '2026-10-13', 'Disetujui', '0002'),
-('Bambang Sutrisno', 'Masa Layar', 'bambang.sutrisno@contoh.co.id', '0812-6000-0015', '2026-10-20', 'Ditolak', '0003'),
-('Wati Susanti', 'Sign On/Off', 'wati.susanti@contoh.co.id', '0812-6000-0016', '2026-10-27', 'Disetujui', '0004'),
+('Sari Indah', 'Buku Baru', 'sari.indah@contoh.co.id', '0812-6000-0014', '2026-10-13', 'Disetujui', '0001'),
+('Bambang Sutrisno', 'Masa Layar', 'bambang.sutrisno@contoh.co.id', '0812-6000-0015', '2026-10-20', 'Ditolak', '0001'),
+('Wati Susanti', 'Sign On/Off', 'wati.susanti@contoh.co.id', '0812-6000-0016', '2026-10-27', 'Disetujui', '0001'),
 -- November 2026
-('Maya Sari', 'Buku Baru', 'maya.sari@contoh.co.id', '0812-3785-6755', '2026-11-27', 'Disetujui', '0015'),
-('Agus Salim', 'Masa Layar', 'agus.salim@contoh.co.id', '0812-4196-7688', '2026-11-27', 'Disetujui', '0016'),
-('Nurul Hidayah', 'Sign On/Off', 'nurul.hidayah@contoh.co.id', '0812-4607-8621', '2026-11-27', 'Disetujui', '0017'),
-('Eko Prasetyo', 'Masa Layar', 'eko.prasetyo@contoh.co.id', '0812-5018-9554', '2026-11-27', 'Disetujui', '0018'),
-('Fajar Nugroho', 'Sign On/Off', 'fajar.nugroho@contoh.co.id', '0812-5429-0487', '2026-11-27', 'Disetujui', '0019'),
-('Andi Pratama', 'Perpanjang', 'andi.pratama@contoh.co.id', '0812-3100-5200', '2026-11-27', 'Disetujui', '0020'),
-('Dewi Lestari', 'Buku Baru', 'dewi.lestari@contoh.co.id', '0812-3511-6133', '2026-11-27', 'Disetujui', '0021'),
-('Hendra Wijaya', 'Masa Layar', 'hendra.wijaya@contoh.co.id', '0812-3922-7066', '2026-11-27', 'Disetujui', '0022'),
-('Putri Ayu', 'Sign On/Off', 'putri.ayu@contoh.co.id', '0812-4333-7999', '2026-11-27', 'Disetujui', '0023'),
-('Dimas Anggara', 'Masa Layar', 'dimas.anggara@contoh.co.id', '0812-4744-8932', '2026-11-27', 'Disetujui', '0024'),
-('Yusuf Maulana', 'Sign On/Off', 'yusuf.maulana@contoh.co.id', '0812-5155-9865', '2026-11-27', 'Ditolak', '0025'),
-('Wulan Sari', 'Perpanjang', 'wulan.sari@contoh.co.id', '0812-5566-0798', '2026-11-27', 'Disetujui', '0026'),
+('Maya Sari', 'Buku Baru', 'maya.sari@contoh.co.id', '0812-3785-6755', '2026-11-27', 'Disetujui', '0001'),
+('Agus Salim', 'Masa Layar', 'agus.salim@contoh.co.id', '0812-4196-7688', '2026-11-27', 'Disetujui', '0002'),
+('Nurul Hidayah', 'Sign On/Off', 'nurul.hidayah@contoh.co.id', '0812-4607-8621', '2026-11-27', 'Disetujui', '0003'),
+('Eko Prasetyo', 'Masa Layar', 'eko.prasetyo@contoh.co.id', '0812-5018-9554', '2026-11-27', 'Disetujui', '0004'),
+('Fajar Nugroho', 'Sign On/Off', 'fajar.nugroho@contoh.co.id', '0812-5429-0487', '2026-11-27', 'Disetujui', '0005'),
+('Andi Pratama', 'Perpanjang', 'andi.pratama@contoh.co.id', '0812-3100-5200', '2026-11-27', 'Disetujui', '0006'),
+('Dewi Lestari', 'Buku Baru', 'dewi.lestari@contoh.co.id', '0812-3511-6133', '2026-11-27', 'Disetujui', '0007'),
+('Hendra Wijaya', 'Masa Layar', 'hendra.wijaya@contoh.co.id', '0812-3922-7066', '2026-11-27', 'Disetujui', '0008'),
+('Putri Ayu', 'Sign On/Off', 'putri.ayu@contoh.co.id', '0812-4333-7999', '2026-11-27', 'Disetujui', '0009'),
+('Dimas Anggara', 'Masa Layar', 'dimas.anggara@contoh.co.id', '0812-4744-8932', '2026-11-27', 'Disetujui', '0010'),
+('Yusuf Maulana', 'Sign On/Off', 'yusuf.maulana@contoh.co.id', '0812-5155-9865', '2026-11-27', 'Ditolak', '0011'),
+('Wulan Sari', 'Perpanjang', 'wulan.sari@contoh.co.id', '0812-5566-0798', '2026-11-27', 'Disetujui', '0012'),
 -- Desember 2026
 ('Taufik Hidayat', 'Perpanjang', 'taufik.hidayat@contoh.co.id', '0812-7000-0001', '2026-12-01', 'Disetujui', '0001'),
 ('Ratna Sari', 'Buku Baru', 'ratna.sari@contoh.co.id', '0812-7000-0002', '2026-12-01', 'Disetujui', '0002'),
-('Gunawan Setiadi', 'Masa Layar', 'gunawan.setiadi@contoh.co.id', '0812-7000-0003', '2026-12-02', 'Ditolak', '0003'),
+('Gunawan Setiadi', 'Masa Layar', 'gunawan.setiadi@contoh.co.id', '0812-7000-0003', '2026-12-02', 'Ditolak', '0001'),
 ('Anisa Putri', 'Sign On/Off', 'anisa.putri@contoh.co.id', '0812-7000-0004', '2026-12-02', 'Menunggu Verifikasi', NULL);
 
 INSERT INTO antrean (nomor, nama, layanan, tanggal, status) VALUES
-('A015', 'Maya Sari', 'Pendaftaran Kapal', CURDATE(), 'Selesai'),
-('A016', 'Agus Salim', 'Pemanduan Kapal', CURDATE(), 'Selesai'),
-('A017', 'Nurul Hidayah', 'Laporan Kegiatan Kapal', CURDATE(), 'Selesai'),
-('A018', 'Eko Prasetyo', 'Pelayanan Kapal Masuk', CURDATE(), 'Selesai'),
-('A019', 'Fajar Nugroho', 'Surat Izin Berlayar', CURDATE(), 'Selesai'),
-('A020', 'Andi Pratama', 'Sertifikat Keselamatan Kapal', CURDATE(), 'Selesai'),
-('A021', 'Dewi Lestari', 'Pendaftaran Kapal', CURDATE(), 'Selesai'),
-('A022', 'Hendra Wijaya', 'Pemanduan Kapal', CURDATE(), 'Selesai'),
-('A023', 'Putri Ayu', 'Laporan Kegiatan Kapal', CURDATE(), 'Dipanggil'),
-('A024', 'Dimas Anggara', 'Pelayanan Kapal Masuk', CURDATE(), 'Menunggu'),
-('A025', 'Yusuf Maulana', 'Surat Izin Berlayar', CURDATE(), 'Menunggu'),
-('A026', 'Wulan Sari', 'Sertifikat Keselamatan Kapal', CURDATE(), 'Menunggu');
+('A001', 'Maya Sari', 'Pendaftaran Kapal', CURDATE(), 'Selesai'),
+('A002', 'Agus Salim', 'Pemanduan Kapal', CURDATE(), 'Selesai'),
+('A003', 'Nurul Hidayah', 'Laporan Kegiatan Kapal', CURDATE(), 'Selesai'),
+('A004', 'Eko Prasetyo', 'Pelayanan Kapal Masuk', CURDATE(), 'Selesai'),
+('A005', 'Fajar Nugroho', 'Surat Izin Berlayar', CURDATE(), 'Selesai'),
+('A006', 'Andi Pratama', 'Sertifikat Keselamatan Kapal', CURDATE(), 'Selesai'),
+('A007', 'Dewi Lestari', 'Pendaftaran Kapal', CURDATE(), 'Selesai'),
+('A008', 'Hendra Wijaya', 'Pemanduan Kapal', CURDATE(), 'Selesai'),
+('A009', 'Putri Ayu', 'Laporan Kegiatan Kapal', CURDATE(), 'Dipanggil'),
+('A010', 'Dimas Anggara', 'Pelayanan Kapal Masuk', CURDATE(), 'Menunggu'),
+('A011', 'Yusuf Maulana', 'Surat Izin Berlayar', CURDATE(), 'Menunggu'),
+('A012', 'Wulan Sari', 'Sertifikat Keselamatan Kapal', CURDATE(), 'Menunggu');
 
 INSERT INTO aktivitas (ikon, teks, waktu) VALUES
 ('users', 'Pengguna baru mendaftar sebagai Pengguna Jasa', DATE_SUB(NOW(), INTERVAL 2 HOUR)),
 ('check', 'Permohonan kapal telah disetujui', DATE_SUB(NOW(), INTERVAL 5 HOUR)),
-('ticket', 'Nomor antrean A023 sedang dipanggil', DATE_SUB(NOW(), INTERVAL 6 HOUR)),
+('ticket', 'Nomor antrean A009 sedang dipanggil', DATE_SUB(NOW(), INTERVAL 6 HOUR)),
 ('file', 'Permohonan surat menunggu verifikasi', DATE_SUB(NOW(), INTERVAL 26 HOUR));
 
 -- Dua laporan contoh. Angkanya dihitung dari data di atas.

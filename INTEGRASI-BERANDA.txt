@@ -1,0 +1,9 @@
+INTEGRASI BERANDA DAN DASHBOARD KSOP
+
+- Beranda publik: http://localhost/ksop-php/beranda.php
+- Form antrean: http://localhost/ksop-php/antrean-online.php
+- Dashboard admin tetap melalui: http://localhost/ksop-php/
+
+Form antrean menyimpan data ke database ksop_db pada tabel pendaftaran dan antrean.
+Kolom alamat dan tanggal_lahir ditambahkan otomatis bila belum tersedia.
+Jangan import ulang database/ksop_db.sql ke database yang sudah berisi data karena file tersebut memiliki perintah DROP TABLE untuk data contoh.

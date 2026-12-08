@@ -1692,3 +1692,21 @@ tr.baris-baru td {
     .pf-bar select { width: 100%; min-width: 0; }
     .pf-reset { flex: 1 1 100%; justify-content: center; }
 }
+
+
+/* Alamat dan tanggal lahir tidak bisa diubah */
+.pd-ubah .fld input[disabled],
+.pd-ubah .fld textarea[readonly] {
+    background: #eef0f7;
+    color: #737b9c;
+    border-color: #d5d9eb;
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+/* Hilangkan efek fokus pada kolom yang dikunci */
+.pd-ubah .fld input[disabled]:focus,
+.pd-ubah .fld textarea[readonly]:focus {
+    outline: none;
+    box-shadow: none;
+}
