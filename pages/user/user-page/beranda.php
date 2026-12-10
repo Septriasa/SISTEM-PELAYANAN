@@ -15,8 +15,8 @@ $tahun = date('Y');
       name="description"
       content="Ambil nomor antrean online, cek status permohonan, dan lihat persyaratan layanan Kantor Kesyahbandaran dan Otoritas Pelabuhan Kelas III Tanjung Wangi."
     />
-    <link rel="icon" href="assets/beranda/Images/logo-perhubungan.png" />
-    <link rel="stylesheet" href="assets/beranda/style.css" />
+    <link rel="icon" href="assets/gambar/logo-perhubungan.png" />
+    <link rel="stylesheet" href="assets/css/beranda.css" />
     <script>
       document.documentElement.classList.add("js");
     </script>
@@ -27,7 +27,7 @@ $tahun = date('Y');
       <div class="loading-logo">
         <span class="loading-cincin"></span>
         <span class="loading-cincin dua"></span>
-        <img src="assets/beranda/Images/logo-perhubungan.png" alt="Logo Kementerian Perhubungan" />
+        <img src="assets/gambar/logo-perhubungan.png" alt="Logo Kementerian Perhubungan" />
       </div>
       <p class="loading-teks">maritim<b>hub</b></p>
       <div class="loading-bar"><i></i></div>
@@ -42,8 +42,8 @@ $tahun = date('Y');
         <!-- IDENTITAS WEBSITE -->
         <a href="#beranda" class="brand">
           <div class="brand-logos">
-            <img src="assets/beranda/Images/logo-perhubungan.png" alt="Logo Perhubungan" />
-            <img src="assets/beranda/Images/logo-hubla.png" alt="Logo Perhubungan Laut" />
+            <img src="assets/gambar/logo-perhubungan.png" alt="Logo Perhubungan" />
+            <img src="assets/gambar/logo-hubla.png" alt="Logo Perhubungan Laut" />
           </div>
 
           <div class="brand-text">
@@ -79,13 +79,13 @@ $tahun = date('Y');
     <!-- BERANDA / SLIDESHOW -->
     <section class="hero" id="beranda">
       <div class="slide active">
-        <img src="assets/beranda/Images/foto-1.jpg" alt="" />
+        <img src="assets/gambar/foto-1.jpg" alt="" />
       </div>
       <div class="slide">
-        <img src="assets/beranda/Images/foto-2.jpg" alt="" />
+        <img src="assets/gambar/foto-2.jpg" alt="" />
       </div>
       <div class="slide">
-        <img src="assets/beranda/Images/foto-3.png" alt="" />
+        <img src="assets/gambar/foto-3.png" alt="" />
       </div>
 
       <div class="overlay"></div>
@@ -103,7 +103,7 @@ $tahun = date('Y');
         <div class="hero-aksi">
           <a href="#alur" class="btn-jelajahi">Jelajahi Website</a>
 
-                    <a href="antrean-online.php" class="btn-antrean">
+                    <a href="index.php?page=antrean-online" class="btn-antrean">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
               <path d="M13 5v2" /><path d="M13 17v2" /><path d="M13 11v2" />
@@ -416,7 +416,7 @@ $tahun = date('Y');
         <p class="dlg-catatan" id="dlgCatatan"></p>
 
         <div class="dlg-aksi">
-          <a class="btn-antrean" id="dlgAntrean" href="antrean-online.php">
+          <a class="btn-antrean" id="dlgAntrean" href="index.php?page=antrean-online">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
               <path d="M13 5v2" /><path d="M13 17v2" /><path d="M13 11v2" />
@@ -428,6 +428,6 @@ $tahun = date('Y');
       </div>
     </dialog>
 
-    <script src="assets/beranda/script.js?V=5"></script>
+    <script src="assets/js/user.js?V=5"></script>
   </body>
 </html>

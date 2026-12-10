@@ -47,10 +47,10 @@ if (!is_array($css_tambahan)) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title><?= e($judul_halaman) ?> - KSOP Kelas III Tanjung Wangi</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/dashboard.css">
 <?php foreach ($css_tambahan as $file_css) { ?>
 <!-- 3. Perbaiki loop CSS tambahan agar tidak menempel ke style.css -->
-<link rel="stylesheet" href="/ksop-php/assets/css/style.css?v=<?= filemtime(__DIR__ . '/../css/style.css') ?>">
+<link rel="stylesheet" href="/ksop-php/assets/css/dashboard.css?v=<?= filemtime(__DIR__ . '/../css/dashboard.css') ?>">
 <?php } ?>
 </head>
 <body>

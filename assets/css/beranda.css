@@ -1790,3 +1790,301 @@ footer {
     opacity: 1;
   }
 }
+
+/* =========================================================
+   BAGIAN B: ANTREAN ONLINE
+   ---------------------------------------------------------
+   Seluruh CSS Antrean Online berasal dari antrean.css.
+   Aturan di dalam @scope hanya berlaku pada halaman yang
+   memiliki <body class="halaman-antrean">.
+   Dengan pembatasan ini, style Beranda tidak tertimpa.
+========================================================= */
+
+@scope (body.halaman-antrean) {
+/* ---------------------------------------------------------
+   B.1 DASAR HALAMAN ANTREAN
+   Reset elemen, variabel warna, latar, dan ikon SVG.
+--------------------------------------------------------- */
+/* Sizing dan margin dasar khusus halaman Antrean */
+:scope, :scope * { box-sizing: border-box; margin: 0; padding: 0; }
+:scope {
+  --laut: #0b2a55;
+  --laut-2: #123a6b;
+  --biru: #1e4fa8;
+  --emas: #e6a817;
+  --emas-tua: #b9830a;
+  --pasir: #fdf8ec;
+  --teks: #1f2a44;
+  --abu: #66708a;
+  --garis: #dfe5f0;
+  --merah: #cf3b3b;
+  --hijau: #1a8a5a;
+}
+:scope {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: var(--teks);
+  background: linear-gradient(180deg, var(--laut) 0%, var(--laut-2) 55%, #1b4d86 100%);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------------------------------------------------------
+   B.2 LATAR DEKORATIF
+   Mengatur ornamen kemudi, kompas, dan gelombang laut.
+--------------------------------------------------------- */
+.latar { position: fixed; inset: 0; pointer-events: none; z-index: 0; color: rgba(255,255,255,.05); }
+.latar svg { stroke: none; }
+.kemudi { position: absolute; width: 420px; right: -110px; top: 60px; animation: antrean-putar 60s linear infinite; }
+.kompas { position: absolute; width: 220px; left: -60px; bottom: 140px; animation: antrean-putar 90s linear infinite reverse; }
+.ombak { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; overflow: hidden; }
+.ombak i {
+  position: absolute; left: 0; bottom: 0; width: 200%; height: 100%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0 60 Q150 20 300 60 T600 60 T900 60 T1200 60 V120 H0Z' fill='%23ffffff'/%3E%3C/svg%3E") repeat-x;
+  background-size: 50% 100%;
+  opacity: .05;
+  animation: antrean-ombak 14s linear infinite;
+}
+.ombak i:nth-child(2) { bottom: -12px; opacity: .07; animation-duration: 20s; animation-direction: reverse; }
+.ombak i:nth-child(3) { bottom: -26px; opacity: .1;  animation-duration: 28s; }
+
+/* ---------------------------------------------------------
+   B.3 HEADER ANTREAN
+   Mengatur logo/nama layanan dan tombol kembali ke Beranda.
+--------------------------------------------------------- */
+.atas { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 18px 28px; max-width: 1000px; margin: 0 auto; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.brand img { width: 40px; height: 40px; object-fit: contain; }
+.brand span { font-size: 22px; color: #fff; }
+.brand b { font-weight: 800; }
+.brand em { font-style: normal; font-weight: 800; color: var(--emas); }
+.kembali { display: flex; align-items: center; gap: 6px; color: #dbe5f7; text-decoration: none; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); transition: background .2s; }
+.kembali:hover { background: rgba(255,255,255,.1); }
+.kembali svg { width: 18px; height: 18px; }
+
+.wadah { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 8px 20px 140px; }
+
+/* ---------------------------------------------------------
+   B.4 JUDUL HALAMAN
+   Mengatur label, judul utama, dan deskripsi antrean.
+--------------------------------------------------------- */
+.judul { text-align: center; color: #fff; margin: 10px 0 22px; animation: antrean-naik .6s ease both; }
+.label { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 2px; color: var(--emas); }
+.judul h1 { font-size: 32px; font-weight: 800; margin: 6px 0 8px; }
+.judul p { color: #c9d6ee; font-size: 15px; }
+
+/* ---------------------------------------------------------
+   B.5 INFORMASI ANTREAN
+   Menampilkan ringkasan antrean, indikator, dan pesan status.
+--------------------------------------------------------- */
+.info-antrean {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px;
+  background: rgba(255,255,255,.15); border-radius: 14px; overflow: hidden; margin-bottom: 16px;
+  animation: antrean-naik .6s .1s ease both;
+}
+.info-antrean div { background: rgba(11,42,85,.6); padding: 12px 16px; backdrop-filter: blur(4px); }
+.info-antrean small { display: block; font-size: 12px; color: #b7c6e4; }
+.info-antrean b { display: flex; align-items: center; gap: 8px; font-size: 15px; color: #fff; margin-top: 2px; }
+.titik { width: 8px; height: 8px; border-radius: 50%; background: #34d399; position: relative; flex-shrink: 0; }
+.titik::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #34d399; animation: antrean-ping 1.5s infinite; }
+.info-tutup { background: rgba(230,168,23,.15); color: #fde7a8; border: 1px solid rgba(230,168,23,.4); border-radius: 12px; padding: 10px 14px; font-size: 13px; margin-bottom: 16px; }
+.info-galat { background: #fdeeee; color: var(--merah); border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; font-weight: 600; }
+
+/* ---------------------------------------------------------
+   B.6 FORMULIR PENGAMBILAN ANTREAN
+   Mengatur kartu formulir, input, pesan validasi, dan field.
+--------------------------------------------------------- */
+.kartu-form {
+  position: relative; background: #fff; border-radius: 20px; padding: 28px 28px 22px;
+  box-shadow: 0 24px 50px rgba(0,0,0,.25);
+  animation: antrean-naik .6s .2s ease both;
+}
+/* tali tambang di atas kartu */
+.kartu-form::before {
+  content: ""; position: absolute; left: 24px; right: 24px; top: -6px; height: 12px; border-radius: 6px;
+  background: repeating-linear-gradient(-45deg, #c9a46a 0 6px, #a9824a 6px 12px);
+  box-shadow: 0 2px 4px rgba(0,0,0,.2);
+}
+.baris-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.field { border: none; margin-bottom: 16px; }
+.field label, .field legend { display: block; font-size: 14px; font-weight: 700; margin-bottom: 7px; }
+.input-ikon { position: relative; }
+.input-ikon svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 19px; height: 19px; color: var(--abu); transition: color .2s; pointer-events: none; }
+.input-ikon.atas-kiri svg { top: 14px; transform: none; }
+.field input[type=text], .field input[type=date], .field textarea {
+  width: 100%; font: inherit; font-size: 15px; color: var(--teks);
+  padding: 12px 14px 12px 42px; border: 1.5px solid var(--garis); border-radius: 12px; background: #f8fafd;
+  transition: border-color .2s, box-shadow .2s, background .2s; outline: none;
+}
+.field textarea { resize: vertical; min-height: 72px; }
+.field input:focus, .field textarea:focus { border-color: var(--biru); background: #fff; box-shadow: 0 0 0 4px rgba(30,79,168,.12); }
+.input-ikon:focus-within svg { color: var(--biru); }
+.pesan { display: block; font-size: 12px; color: var(--merah); margin-top: 5px; min-height: 0; }
+.field.galat input, .field.galat textarea { border-color: var(--merah); background: #fff8f8; }
+.field.galat .input-ikon svg { color: var(--merah); }
+.field.goyang { animation: antrean-goyang .4s ease; }
+
+/* ---------------------------------------------------------
+   B.7 PILIHAN KEPERLUAN
+   Mengatur kartu pilihan jenis layanan dan kondisi terpilih.
+--------------------------------------------------------- */
+.keperluan { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.opsi { position: relative; display: block; cursor: pointer; }
+.opsi input { position: absolute; opacity: 0; pointer-events: none; }
+.opsi-isi {
+  display: flex; align-items: center; gap: 12px; padding: 13px 14px; border: 1.5px solid var(--garis); border-radius: 14px;
+  background: #f8fafd; transition: all .2s; height: 100%;
+}
+.opsi:hover .opsi-isi { border-color: #b8c7e6; transform: translateY(-2px); }
+.opsi-ikon { width: 40px; height: 40px; border-radius: 11px; background: #eaf0fb; color: var(--biru); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .25s; }
+.opsi-ikon svg { width: 21px; height: 21px; }
+.opsi-nama { font-size: 14px; font-weight: 600; line-height: 1.35; flex: 1; }
+.opsi-cek { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--garis); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .25s; }
+.opsi-cek svg { width: 12px; height: 12px; stroke: #fff; stroke-width: 3; stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset .3s .1s; }
+.opsi input:checked + .opsi-isi { border-color: var(--biru); background: #f2f6fe; box-shadow: 0 6px 16px rgba(30,79,168,.12); }
+.opsi input:checked + .opsi-isi .opsi-ikon { background: var(--biru); color: #fff; transform: rotate(-8deg); }
+.opsi input:checked + .opsi-isi .opsi-cek { background: var(--biru); border-color: var(--biru); }
+.opsi input:checked + .opsi-isi .opsi-cek svg { stroke-dashoffset: 0; }
+.opsi input:focus-visible + .opsi-isi { box-shadow: 0 0 0 4px rgba(30,79,168,.2); }
+.field.galat .opsi-isi { border-color: #f3c4c4; }
+
+/* ---------------------------------------------------------
+   B.8 TOMBOL DAN STATUS INTERAKSI
+   Mengatur tombol aksi, spinner, efek riak, dan teks privasi.
+--------------------------------------------------------- */
+.btn {
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: inherit; font-size: 15px; font-weight: 700; padding: 13px 22px; border-radius: 12px; cursor: pointer;
+  text-decoration: none; border: none; transition: transform .15s, box-shadow .2s, background .2s;
+}
+.btn svg { width: 19px; height: 19px; }
+.btn:active { transform: scale(.98); }
+.btn-emas { background: var(--emas); color: #3b2a00; box-shadow: 0 8px 18px rgba(230,168,23,.35); }
+.btn-emas:hover { background: #f0b52a; }
+.btn-garis { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.4); }
+.btn-garis:hover { background: rgba(255,255,255,.1); }
+.btn-teks { background: transparent; color: #c9d6ee; }
+.btn-teks:hover { color: #fff; }
+.btn-penuh { width: 100%; margin-top: 6px; }
+.btn[disabled] { opacity: .8; cursor: wait; }
+.spinner { width: 18px; height: 18px; border: 2.5px solid rgba(59,42,0,.25); border-top-color: #3b2a00; border-radius: 50%; animation: antrean-putar .7s linear infinite; }
+.riak { position: absolute; border-radius: 50%; background: rgba(255,255,255,.5); transform: scale(0); animation: antrean-riak .6s ease-out forwards; pointer-events: none; }
+.privasi { text-align: center; font-size: 12px; color: var(--abu); margin-top: 12px; }
+
+/* ---------------------------------------------------------
+   B.9 TIKET ANTREAN
+   Mengatur tampilan tiket yang muncul setelah formulir
+   berhasil dikirim, termasuk nomor dan status antrean.
+--------------------------------------------------------- */
+.tiket-area { display: flex; flex-direction: column; align-items: center; padding-top: 10px; }
+.sukses { display: flex; align-items: center; gap: 10px; background: rgba(26,138,90,.18); color: #c7f0dc; border: 1px solid rgba(52,211,153,.4); padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; margin-bottom: 22px; animation: antrean-naik .5s ease both; }
+.sukses svg { width: 20px; height: 20px; color: #34d399; flex-shrink: 0; }
+
+/* celah printer tempat tiket keluar */
+.printer { width: 100%; max-width: 640px; height: 14px; background: #061a36; border-radius: 8px; box-shadow: inset 0 3px 6px rgba(0,0,0,.6); position: relative; z-index: 2; }
+.tiket-area[data-baru="0"] .printer { display: none; }
+
+.tiket {
+  width: 100%; max-width: 600px; display: flex; background: var(--pasir); border-radius: 0 0 18px 18px;
+  box-shadow: 0 24px 50px rgba(0,0,0,.3); position: relative; overflow: hidden;
+}
+.tiket-area[data-baru="0"] .tiket { border-radius: 18px; }
+.tiket-area[data-baru="1"] .tiket { margin-top: -6px; clip-path: inset(0 0 100% 0); animation: antrean-cetak 1.4s .3s cubic-bezier(.3,.7,.4,1) forwards; }
+.tiket::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: repeating-linear-gradient(90deg, var(--laut) 0 18px, var(--emas) 18px 36px); }
+
+.tiket-utama { flex: 1; padding: 24px 24px 20px; min-width: 0; }
+.tiket-kepala { display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1.5px dashed #e3d7b8; }
+.tiket-kepala img { width: 38px; height: 38px; object-fit: contain; }
+.tiket-kepala small { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: var(--emas-tua); }
+.tiket-kepala b { display: block; font-size: 15px; color: var(--laut); }
+.tiket-data { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 16px 0; }
+.tiket-data dt { font-size: 11px; color: #8a7f63; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+.tiket-data dd { font-size: 14px; font-weight: 700; color: var(--teks); margin-top: 2px; word-break: break-word; }
+.tiket-status { font-size: 13px; font-weight: 600; padding: 9px 12px; border-radius: 10px; }
+.status-menunggu { background: #fff1cf; color: #8a5d00; }
+.status-dipanggil { background: #e3f5ec; color: #137048; animation: antrean-denyut 1.5s ease-in-out infinite; }
+.status-selesai { background: #eef0f3; color: var(--abu); }
+
+.tiket-sobek { width: 0; border-left: 2px dashed #d8c99f; margin: 18px 0; position: relative; }
+.tiket-sobek::before, .tiket-sobek::after { content: ""; position: absolute; left: -13px; width: 24px; height: 24px; border-radius: 50%; background: var(--laut-2); }
+.tiket-sobek::before { top: -30px; }
+.tiket-sobek::after { bottom: -30px; }
+
+.tiket-potongan { width: 190px; padding: 22px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--laut); color: #fff; }
+.tiket-potongan small { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: var(--emas); }
+.nomor { font-size: 46px; font-weight: 800; line-height: 1.1; margin: 6px 0 10px; letter-spacing: 1px; }
+.jangkar { width: 30px; height: 30px; color: rgba(255,255,255,.35); margin-bottom: 8px; }
+.tiket-potongan .kecil { color: #b7c6e4; letter-spacing: 1px; }
+
+.aksi { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; animation: antrean-naik .5s 1.6s ease both; }
+.tiket-area[data-baru="0"] .aksi { animation-delay: .1s; }
+.tiket-area[data-baru="0"] .catatan { animation-delay: .2s; }
+.catatan { max-width: 520px; text-align: center; color: #b7c6e4; font-size: 13px; line-height: 1.6; margin-top: 18px; animation: antrean-naik .5s 1.7s ease both; }
+
+/* ---------------------------------------------------------
+   B.10 ANIMASI ANTREAN
+   Nama keyframes diberi awalan antrean- agar tidak bentrok
+   dengan animasi yang sudah digunakan oleh halaman Beranda.
+   Definisi keyframes diletakkan di luar @scope di bagian bawah.
+--------------------------------------------------------- */
+/* ---------------------------------------------------------
+   B.11 RESPONSIVE ANTREAN
+   Penyesuaian form dan tiket untuk layar ponsel (maks. 640px).
+--------------------------------------------------------- */
+@media (max-width: 640px) {
+  .atas { padding: 14px 16px; }
+  .judul h1 { font-size: 26px; }
+  .kartu-form { padding: 24px 18px 18px; }
+  .baris-2, .keperluan { grid-template-columns: 1fr; gap: 0 10px; }
+  .keperluan { gap: 10px; }
+  .tiket { flex-direction: column; }
+  .tiket-sobek { width: auto; height: 0; border-left: none; border-top: 2px dashed #d8c99f; margin: 0 18px; }
+  .tiket-sobek::before, .tiket-sobek::after { top: -13px; left: auto; bottom: auto; }
+  .tiket-sobek::before { left: -30px; }
+  .tiket-sobek::after { right: -30px; }
+  .tiket-potongan { width: auto; }
+  .tiket-data { grid-template-columns: 1fr; }
+}
+
+/* ---------------------------------------------------------
+   B.12 MODE CETAK
+   Saat dicetak, sembunyikan dekorasi dan tampilkan tiket saja.
+--------------------------------------------------------- */
+@media print {
+  :scope { background: #fff; }
+  .latar, .atas, .sukses, .printer, .aksi, .catatan { display: none !important; }
+  .tiket { box-shadow: none; border: 1px solid #ccc; border-radius: 18px !important; clip-path: none !important; animation: none !important; margin: 0 auto; }
+  .tiket-sobek::before, .tiket-sobek::after { background: #fff; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* ---------------------------------------------------------
+   B.13 AKSESIBILITAS GERAK MINIMAL
+   Mengurangi animasi jika pengguna mengaktifkan reduced motion.
+--------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .tiket-area[data-baru="1"] .tiket { clip-path: none; }
+}
+}
+
+/* ---------------------------------------------------------
+   B.14 DEFINISI KEYFRAMES ANTREAN
+   Diletakkan di luar @scope karena @keyframes bersifat global.
+   Semua nama memakai awalan antrean- untuk mencegah konflik.
+--------------------------------------------------------- */
+@keyframes antrean-putar { to { transform: rotate(360deg); } }
+
+@keyframes antrean-ombak { to { transform: translateX(-50%); } }
+
+@keyframes antrean-ping  { to { transform: scale(2.6); opacity: 0; } }
+
+@keyframes antrean-naik  { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+@keyframes antrean-goyang { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+@keyframes antrean-riak  { to { transform: scale(4); opacity: 0; } }
+
+@keyframes antrean-cetak { to { clip-path: inset(0 0 0 0); } }
+
+@keyframes antrean-denyut { 50% { box-shadow: 0 0 0 6px rgba(26,138,90,.15); } }
