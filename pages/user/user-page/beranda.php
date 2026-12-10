@@ -428,6 +428,6 @@ $tahun = date('Y');
       </div>
     </dialog>
 
-    <script src="assets/js/user.js?V=5"></script>
+    <script src="assets/js/user.js?V=5"> </script>
   </body>
 </html>
