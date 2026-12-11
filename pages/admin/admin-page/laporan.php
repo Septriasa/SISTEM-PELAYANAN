@@ -3,246 +3,14 @@
 include_once __DIR__ . '/../../../assets/config/koneksi.php';
 include_once __DIR__ . '/../../../assets/component/fungsi.php';
 
+// ==========================================
+// LOGIN ADMIN
+// ==========================================
 
 $admin_login = cek_login($koneksi);
 
 // ==========================================
-// 1. FILTER TANGGAL
-// ==========================================
-
-if (!empty($_GET['dari']) && !empty($_GET['sampai'])) {
-    $_SESSION['filter_dari'] = $_GET['dari'];
-    $_SESSION['filter_sampai'] = $_GET['sampai'];
-}
-
-if (isset($_GET['reset'])) {
-    unset($_SESSION['filter_dari'], $_SESSION['filter_sampai']);
-}
-
-$dari = $_SESSION['filter_dari'] ?? date('Y') . '-01-01';
-$sampai = $_SESSION['filter_sampai'] ?? date('Y-m-d');
-
-// ==========================================
-// 2. STATISTIK
-// ==========================================
-
-$s = hitung_statistik($koneksi, $dari, $sampai);
-
-$ringkasan = array(
-    array('Total Pendaftaran', $s['pend'], 'users', 'blue'),
-    array('Total Antrean', $s['ant'], 'ticket', 'amber'),
-    array('Pendaftaran Disetujui', $s['ok'], 'check', 'green'),
-    array('Pendaftaran Ditolak', $s['no'], 'x', 'red')
-);
-
-$k = kondisi_tanggal($koneksi, $dari, $sampai);
-
-$laporan_detail = array();
-
-// ==========================================
-// 3. LAPORAN PENDAFTARAN PENGGUNA JASA
-// ==========================================
-
-$baris = array();
-
-$data = ambil_semua(
-    $koneksi,
-    "SELECT * FROM pendaftaran
-     WHERE $k
-     ORDER BY tanggal DESC"
-);
-
-foreach ($data as $r) {
-
-    $baris[] = array(
-        $r['nama'] ?? '-',
-        $r['perusahaan'] ?? '-',
-        !empty($r['tanggal']) ? tgl($r['tanggal']) : '-',
-        $r['status'] ?? '-'
-    );
-}
-
-$laporan_detail[] = array(
-    'Pendaftaran Pengguna Jasa',
-    array('Nama', 'Perusahaan', 'Tanggal', 'Status'),
-    $baris
-);
-
-// ==========================================
-// 4. LAPORAN PENDAFTARAN DISETUJUI
-// ==========================================
-
-$baris = array();
-
-$data = ambil_semua(
-    $koneksi,
-    "SELECT * FROM pendaftaran
-     WHERE $k AND status = 'Disetujui'
-     ORDER BY tanggal DESC"
-);
-
-foreach ($data as $r) {
-
-    $baris[] = array(
-        $r['nama'] ?? '-',
-        $r['perusahaan'] ?? '-',
-        !empty($r['tanggal']) ? tgl($r['tanggal']) : '-'
-    );
-}
-
-$laporan_detail[] = array(
-    'Pendaftaran Disetujui',
-    array('Nama', 'Perusahaan', 'Tanggal'),
-    $baris
-);
-
-// ==========================================
-// 5. LAPORAN PENDAFTARAN DITOLAK
-// ==========================================
-
-$baris = array();
-
-$data = ambil_semua(
-    $koneksi,
-    "SELECT * FROM pendaftaran
-     WHERE $k AND status = 'Ditolak'
-     ORDER BY tanggal DESC"
-);
-
-foreach ($data as $r) {
-
-    $baris[] = array(
-        $r['nama'] ?? '-',
-        $r['perusahaan'] ?? '-',
-        !empty($r['tanggal']) ? tgl($r['tanggal']) : '-'
-    );
-}
-
-$laporan_detail[] = array(
-    'Pendaftaran Ditolak',
-    array('Nama', 'Perusahaan', 'Tanggal'),
-    $baris
-);
-
-// ==========================================
-// 6. LAPORAN SEMUA ANTREAN
-// ==========================================
-
-$baris = array();
-
-$data = ambil_semua(
-    $koneksi,
-    "SELECT * FROM antrean
-     WHERE $k
-     ORDER BY tanggal DESC"
-);
-
-foreach ($data as $r) {
-
-    $baris[] = array(
-        $r['nomor'] ?? '-',
-        $r['nama'] ?? '-',
-        $r['layanan'] ?? '-',
-        !empty($r['tanggal']) ? tgl($r['tanggal']) : '-',
-        $r['status'] ?? '-'
-    );
-}
-
-$laporan_detail[] = array(
-    'Data Antrean',
-    array('Nomor Antrean', 'Nama', 'Layanan', 'Tanggal', 'Status'),
-    $baris
-);
-
-// ==========================================
-// 7. LAPORAN ANTREAN SELESAI
-// ==========================================
-
-$baris = array();
-
-$data = ambil_semua(
-    $koneksi,
-    "SELECT * FROM antrean
-     WHERE $k AND status = 'Selesai'
-     ORDER BY tanggal DESC"
-);
-
-foreach ($data as $r) {
-
-    $baris[] = array(
-        $r['nomor'] ?? '-',
-        $r['nama'] ?? '-',
-        $r['layanan'] ?? '-',
-        !empty($r['tanggal']) ? tgl($r['tanggal']) : '-'
-    );
-}
-
-$laporan_detail[] = array(
-    'Antrean Selesai',
-    array('Nomor Antrean', 'Nama', 'Layanan', 'Tanggal'),
-    $baris
-);
-
-// ==========================================
-// 8. FUNGSI CSV
-// ==========================================
-
-function buat_csv($kepala, $baris)
-{
-    $semua = array_merge(array($kepala), $baris);
-    $hasil = array();
-
-    foreach ($semua as $b) {
-
-        $kolom = array();
-
-        foreach ($b as $isi) {
-
-            $isi = (string) $isi;
-
-            $kolom[] = '"' . str_replace('"', '""', $isi) . '"';
-        }
-
-        $hasil[] = implode(',', $kolom);
-    }
-
-    return implode("\n", $hasil);
-}
-
-// ==========================================
-// 9. UNDUH LAPORAN
-// ==========================================
-
-if (
-    isset($_GET['unduh']) &&
-    isset($laporan_detail[(int) $_GET['unduh']])
-) {
-
-    $lap = $laporan_detail[(int) $_GET['unduh']];
-
-    $nama_file = trim(
-        preg_replace(
-            '/[^a-z0-9]+/',
-            '-',
-            strtolower($lap[0] . ' ' . $dari . ' sd ' . $sampai)
-        ),
-        '-'
-    ) . '.csv';
-
-    header('Content-Type: text/csv; charset=utf-8');
-
-    header(
-        'Content-Disposition: attachment; filename="' .
-        $nama_file . '"'
-    );
-
-    echo "\xEF\xBB\xBF" . buat_csv($lap[1], $lap[2]);
-
-    exit;
-}
-
-// ==========================================
-// 10. TAMPILAN
+// PENGATURAN HALAMAN
 // ==========================================
 
 $judul_halaman = 'Laporan';
@@ -255,153 +23,394 @@ $css_tambahan = array(
 
 $js_tambahan = array('laporan.js');
 
+// ==========================================
+// 1. DAFTAR BULAN
+// ==========================================
+
+$daftar_bulan = array(
+    1 => 'Januari',
+    2 => 'Februari',
+    3 => 'Maret',
+    4 => 'April',
+    5 => 'Mei',
+    6 => 'Juni',
+    7 => 'Juli',
+    8 => 'Agustus',
+    9 => 'September',
+    10 => 'Oktober',
+    11 => 'November',
+    12 => 'Desember'
+);
+
+// ==========================================
+// 2. FILTER BULAN, TAHUN, PENCARIAN
+// ==========================================
+
+$bulan = isset($_GET['bulan']) ? (int)$_GET['bulan'] : 0;
+$tahun = isset($_GET['tahun']) ? (int)$_GET['tahun'] : 0;
+
+if ($bulan < 0 || $bulan > 12) {
+    $bulan = 0;
+}
+
+if ($tahun < 0 || $tahun > 2100) {
+    $tahun = 0;
+}
+
+$cari = trim($_GET['cari'] ?? '');
+
+// ==========================================
+// 3. KONDISI FILTER DATABASE
+// ==========================================
+
+$where = "1=1";
+
+// Filter bulan
+if ($bulan > 0) {
+    $where .= " AND MONTH(tanggal) = $bulan";
+}
+
+// Filter tahun
+if ($tahun > 0) {
+    $where .= " AND YEAR(tanggal) = $tahun";
+}
+
+// Filter pencarian
+if ($cari !== '') {
+
+    $cari_sql = mysqli_real_escape_string($koneksi, $cari);
+
+    $where .= " AND (
+        Nomor_Antrian LIKE '%$cari_sql%'
+        OR nama LIKE '%$cari_sql%'
+        OR Jenis_Layanan LIKE '%$cari_sql%'
+    )";
+}
+
+// ==========================================
+// 4. UNDUH CSV
+// ==========================================
+
+if (isset($_GET['unduh']) && $_GET['unduh'] === 'csv') {
+
+    $data_csv = ambil_semua(
+        $koneksi,
+        "SELECT
+            id,
+            Nomor_Antrian,
+            nama,
+            Jenis_Layanan,
+            tanggal
+         FROM pendaftaran
+         WHERE $where
+         ORDER BY tanggal DESC, id DESC"
+    );
+
+    $nama_file = 'laporan-pendaftaran.csv';
+
+    header('Content-Type: text/csv; charset=utf-8');
+
+    header(
+        'Content-Disposition: attachment; filename="' .
+        $nama_file . '"'
+    );
+
+    $output = fopen('php://output', 'w');
+
+    // UTF-8 BOM untuk Excel
+    fwrite($output, "\xEF\xBB\xBF");
+
+    fputcsv($output, array(
+        'No',
+        'Nomor Antrean',
+        'Nama Pendaftar',
+        'Jenis Layanan',
+        'Tanggal Daftar'
+    ));
+
+    $no = 1;
+
+    foreach ($data_csv as $r) {
+
+        fputcsv($output, array(
+            $no++,
+            $r['Nomor_Antrian'] ?? '-',
+            $r['nama'] ?? '-',
+            $r['Jenis_Layanan'] ?? '-',
+            !empty($r['tanggal'])
+                ? tgl($r['tanggal'])
+                : '-'
+        ));
+    }
+
+    fclose($output);
+    exit;
+}
+
+// ==========================================
+// 5. HITUNG TOTAL DATA
+// ==========================================
+
+$query_total = mysqli_query(
+    $koneksi,
+    "SELECT COUNT(*) AS total
+     FROM pendaftaran
+     WHERE $where"
+);
+
+if (!$query_total) {
+    die('Gagal menghitung data: ' . mysqli_error($koneksi));
+}
+
+$hasil_total = mysqli_fetch_assoc($query_total);
+
+$total_data = (int)($hasil_total['total'] ?? 0);
+
+// ==========================================
+// 6. PAGINATION
+// ==========================================
+
+$batas = 10;
+
+$halaman = isset($_GET['hal'])
+    ? max(1, (int)$_GET['hal'])
+    : 1;
+
+$total_halaman = max(1, (int)ceil($total_data / $batas));
+
+if ($halaman > $total_halaman) {
+    $halaman = $total_halaman;
+}
+
+$mulai = ($halaman - 1) * $batas;
+
+// ==========================================
+// 7. AMBIL DATA PENDAFTARAN
+// ==========================================
+
+$data_antrean = ambil_semua(
+    $koneksi,
+    "SELECT
+        id,
+        Nomor_Antrian,
+        nama,
+        Jenis_Layanan,
+        tanggal
+     FROM pendaftaran
+     WHERE $where
+     ORDER BY tanggal DESC, id DESC
+     LIMIT $mulai, $batas"
+);
+
+// ==========================================
+// 8. FUNGSI LINK PAGINATION
+// ==========================================
+
+function link_halaman_laporan($hal) {
+
+    $parameter = array(
+        'page' => 'laporan',
+        'bulan' => $_GET['bulan'] ?? 0,
+        'tahun' => $_GET['tahun'] ?? 0,
+        'cari' => $_GET['cari'] ?? '',
+        'hal' => $hal
+    );
+
+    return 'index.php?' . http_build_query($parameter);
+}
+
+// ==========================================
+// 9. TAMPILKAN HEADER
+// ==========================================
+
 include __DIR__ . '/../../../assets/component/header.php';
 
 ?>
 
-<div class="phead">
-    <div>
-        <h1>Laporan</h1>
-        <p>Ringkasan layanan berdasarkan data yang ada di semua halaman</p>
-    </div>
+<!-- ======================================
+     JUDUL LAPORAN
+====================================== -->
+
+<div class="laporan-heading">
+
+    <h1>Laporan</h1>
+
+    <p>
+        Rekap seluruh data pendaftaran pengguna jasa.
+    </p>
+
 </div>
 
-<!-- FILTER TANGGAL -->
+<!-- ======================================
+     FILTER LAPORAN
+====================================== -->
 
-<section class="card rfilter">
+<section class="laporan-filter">
 
-    <form method="get" style="display:contents">
+    <form method="GET" action="index.php" class="form-laporan">
 
-        <div class="fld">
-            <label for="rep-from">Dari tanggal</label>
-            <input
-                id="rep-from"
-                type="date"
-                name="dari"
-                value="<?= e($dari) ?>"
-            >
-        </div>
+        <input type="hidden" name="page" value="laporan">
 
-        <div class="fld">
-            <label for="rep-to">Sampai tanggal</label>
-            <input
-                id="rep-to"
-                type="date"
-                name="sampai"
-                value="<?= e($sampai) ?>"
-            >
-        </div>
+        <!-- FILTER BULAN -->
 
-        <button type="submit" class="btn">
-            <?= ikon('search') ?> Cari
+        <select
+            name="bulan"
+            onchange="this.form.submit()"
+        >
+
+            <option value="0" <?= $bulan == 0 ? 'selected' : '' ?>>
+                Semua Bulan
+            </option>
+
+            <?php foreach ($daftar_bulan as $nomor => $nama) { ?>
+
+                <option
+                    value="<?= $nomor ?>"
+                    <?= $bulan == $nomor ? 'selected' : '' ?>
+                >
+                    <?= e($nama) ?>
+                </option>
+
+            <?php } ?>
+
+        </select>
+
+        <!-- FILTER TAHUN -->
+
+        <select
+            name="tahun"
+            onchange="this.form.submit()"
+        >
+
+            <option value="0" <?= $tahun == 0 ? 'selected' : '' ?>>
+                Semua Tahun
+            </option>
+
+            <?php for ($y = 2024; $y <= 2030; $y++) { ?>
+
+                <option
+                    value="<?= $y ?>"
+                    <?= $tahun == $y ? 'selected' : '' ?>
+                >
+                    <?= $y ?>
+                </option>
+
+            <?php } ?>
+
+        </select>
+
+        <!-- PENCARIAN -->
+
+        <input
+            type="text"
+            name="cari"
+            placeholder="Cari nama atau nomor antrean"
+            value="<?= e($cari) ?>"
+        >
+
+        <!-- TOMBOL CARI -->
+
+        <button
+            type="submit"
+            class="btn-laporan"
+        >
+            Cari
         </button>
 
-        <a href="laporan.php?reset=1" class="btn">
+        <!-- TOMBOL RESET -->
+
+        <a
+            href="index.php?page=laporan"
+            class="btn-reset"
+        >
             Reset
+        </a>
+
+        <!-- TOMBOL CSV -->
+
+        <a
+            href="index.php?<?= e(http_build_query(array(
+                'page' => 'laporan',
+                'bulan' => $bulan,
+                'tahun' => $tahun,
+                'cari' => $cari,
+                'unduh' => 'csv'
+            ))) ?>"
+            class="btn-csv"
+        >
+            Unduh CSV
         </a>
 
     </form>
 
 </section>
 
-<!-- KARTU RINGKASAN -->
+<!-- ======================================
+     TABEL LAPORAN
+====================================== -->
 
-<section class="sum">
+<section class="laporan-table-card">
 
-    <?php foreach ($ringkasan as $r) { ?>
+    <div class="laporan-table-wrapper">
 
-        <div class="stat s-<?= e($r[3]) ?>">
-
-            <span class="si">
-                <?= ikon($r[2]) ?>
-            </span>
-
-            <span class="sb">
-                <small><?= e($r[0]) ?></small>
-                <b><?= e($r[1]) ?></b>
-            </span>
-
-        </div>
-
-    <?php } ?>
-
-</section>
-
-<!-- TABEL LAPORAN DETAIL -->
-
-<section class="card panel">
-
-    <div class="ph">
-        <h2>Laporan Detail</h2>
-    </div>
-
-    <div class="tw">
-
-        <table>
+        <table class="tabel-laporan">
 
             <thead>
+
                 <tr>
                     <th>No</th>
-                    <th>Jenis Laporan</th>
-                    <th>Jumlah</th>
-                    <th>Aksi</th>
+                    <th>Nomor Antrean</th>
+                    <th>Nama Pendaftar</th>
+                    <th>Jenis Layanan</th>
+                    <th>Tanggal Daftar</th>
                 </tr>
+
             </thead>
 
             <tbody>
 
-                <?php foreach ($laporan_detail as $i => $lap) { ?>
+                <?php if (!empty($data_antrean)) { ?>
+
+                    <?php $no = $mulai + 1; ?>
+
+                    <?php foreach ($data_antrean as $r) { ?>
+
+                        <tr>
+
+                            <td>
+                                <?= $no++ ?>
+                            </td>
+
+                            <td>
+                                <?= !empty($r['Nomor_Antrian'])
+                                    ? e($r['Nomor_Antrian'])
+                                    : '-' ?>
+                            </td>
+
+                            <td>
+                                <?= e($r['nama'] ?? '-') ?>
+                            </td>
+
+                            <td>
+                                <?= e($r['Jenis_Layanan'] ?? '-') ?>
+                            </td>
+
+                            <td>
+                                <?= !empty($r['tanggal'])
+                                    ? e(tgl($r['tanggal']))
+                                    : '-' ?>
+                            </td>
+
+                        </tr>
+
+                    <?php } ?>
+
+                <?php } else { ?>
 
                     <tr>
 
-                        <td><?= $i + 1 ?></td>
-
-                        <td>
-                            <b><?= e($lap[0]) ?></b>
-                        </td>
-
-                        <td>
-                            <?= count($lap[2]) ?>
-                        </td>
-
-                        <td>
-
-                            <div class="acts">
-
-                                <button
-                                    type="button"
-                                    class="ab view"
-                                    title="Lihat"
-                                    aria-label="Lihat"
-                                    onclick="bukaIsi('<?= e($lap[0]) ?> (<?= count($lap[2]) ?>)', 'lap-<?= $i ?>')"
-                                >
-                                    <?= ikon('eye') ?>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    class="ab edit"
-                                    title="Unduh"
-                                    aria-label="Unduh"
-                                    onclick="location.href='laporan.php?unduh=<?= $i ?>&amp;dari=<?= urlencode($dari) ?>&amp;sampai=<?= urlencode($sampai) ?>'"
-                                >
-                                    <svg
-                                        class="ic"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        stroke-width="2"
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                    >
-                                        <path d="M12 4v11"/>
-                                        <path d="M7 11l5 5 5-5"/>
-                                        <path d="M5 20h14"/>
-                                    </svg>
-                                </button>
-
-                            </div>
-
+                        <td colspan="5" class="laporan-kosong">
+                            Tidak ada data pendaftaran.
                         </td>
 
                     </tr>
@@ -414,53 +423,82 @@ include __DIR__ . '/../../../assets/component/header.php';
 
     </div>
 
-</section>
+    <!-- ==================================
+         FOOTER TABEL
+    ================================== -->
 
-<!-- ISI POPUP -->
+    <div class="laporan-footer">
 
-<?php foreach ($laporan_detail as $i => $lap) { ?>
+        <div class="laporan-total">
 
-    <div id="lap-<?= $i ?>" hidden>
+            Menampilkan
+            <?= $total_data > 0 ? $mulai + 1 : 0 ?>
+            -
+            <?= min($mulai + $batas, $total_data) ?>
+            dari
+            <?= $total_data ?>
+            data
 
-        <?php if (count($lap[2]) == 0) { ?>
+        </div>
 
-            <div class="empty">
-                Tidak ada data pada periode ini.
-            </div>
+        <!-- ==================================
+             PAGINATION
+        ================================== -->
 
-        <?php } else { ?>
+        <?php if ($total_halaman > 1) { ?>
 
-            <div class="tw">
+            <div class="laporan-pagination">
 
-                <table style="min-width:480px">
+                <!-- SEBELUMNYA -->
 
-                    <thead>
-                        <tr>
+                <?php if ($halaman > 1) { ?>
 
-                            <?php foreach ($lap[1] as $kepala) { ?>
-                                <th><?= e($kepala) ?></th>
-                            <?php } ?>
+                    <a
+                        href="<?= e(link_halaman_laporan($halaman - 1)) ?>"
+                        class="page-link"
+                    >
+                        &#10094;
+                    </a>
 
-                        </tr>
-                    </thead>
+                <?php } else { ?>
 
-                    <tbody>
+                    <span class="page-link disabled">
+                        &#10094;
+                    </span>
 
-                        <?php foreach ($lap[2] as $baris_data) { ?>
+                <?php } ?>
 
-                            <tr>
+                <!-- NOMOR HALAMAN -->
 
-                                <?php foreach ($baris_data as $sel) { ?>
-                                    <td><?= e($sel) ?></td>
-                                <?php } ?>
+                <?php for ($i = 1; $i <= $total_halaman; $i++) { ?>
 
-                            </tr>
+                    <a
+                        href="<?= e(link_halaman_laporan($i)) ?>"
+                        class="page-link <?= $halaman == $i ? 'active' : '' ?>"
+                    >
+                        <?= $i ?>
+                    </a>
 
-                        <?php } ?>
+                <?php } ?>
 
-                    </tbody>
+                <!-- SELANJUTNYA -->
 
-                </table>
+                <?php if ($halaman < $total_halaman) { ?>
+
+                    <a
+                        href="<?= e(link_halaman_laporan($halaman + 1)) ?>"
+                        class="page-link"
+                    >
+                        &#10095;
+                    </a>
+
+                <?php } else { ?>
+
+                    <span class="page-link disabled">
+                        &#10095;
+                    </span>
+
+                <?php } ?>
 
             </div>
 
@@ -468,6 +506,6 @@ include __DIR__ . '/../../../assets/component/header.php';
 
     </div>
 
-<?php } ?>
+</section>
 
 <?php include __DIR__ . '/../../../assets/component/footer.php'; ?>

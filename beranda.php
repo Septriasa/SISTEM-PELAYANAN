@@ -1,9 +1,76 @@
 <?php
 /* =========================================================
-   index.php - Landing page maritimhub
+   beranda.php - Landing page maritimhub
    KSOP Kelas III Tanjung Wangi
    ========================================================= */
 $tahun = date('Y');
+
+/* =========================================================
+   CEK STATUS PERMOHONAN (dipanggil lewat fetch dari halaman ini)
+   Alamat: beranda.php?cek=NOMOR  -> mengirim JSON
+   ========================================================= */
+if (isset($_GET['cek'])) {
+    date_default_timezone_set('Asia/Jakarta');
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+
+    try {
+        require_once __DIR__ . '/assets/config/koneksi.php';
+
+        $nama_bulan = array('', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember');
+
+        /* Ambil angkanya saja, jadikan 4 digit (1 -> 0001, A001 -> 0001) */
+        $angka = preg_replace('/\D/', '', (string)$_GET['cek']);
+
+        if ($angka === '' || strlen($angka) > 6) {
+            echo json_encode(array('ada' => false));
+            exit;
+        }
+
+        $nomor = str_pad((string)(int)$angka, 4, '0', STR_PAD_LEFT);
+
+        /* Nomor mulai 0001 lagi tiap hari, jadi hanya cek antrean hari ini
+           (atau hari layanan berikutnya). Nomor dari tanggal yang sudah lewat tidak dihitung. */
+        $q = mysqli_prepare($koneksi, "
+            SELECT *
+            FROM pendaftaran
+            WHERE Nomor_Antrian = ?
+            AND tanggal >= CURDATE()
+            ORDER BY tanggal ASC, id DESC
+            LIMIT 1
+        ");
+        mysqli_stmt_bind_param($q, 's', $nomor);
+        mysqli_stmt_execute($q);
+        $r = mysqli_fetch_assoc(mysqli_stmt_get_result($q));
+
+        if (!$r) {
+            echo json_encode(array('ada' => false));
+            exit;
+        }
+
+        $peta = array(
+            'Menunggu Verifikasi' => 'menunggu',
+            'Disetujui'           => 'disetujui',
+            'Ditolak'             => 'ditolak'
+        );
+
+        $t = strtotime($r['tanggal']);
+
+        echo json_encode(array(
+            'ada'        => true,
+            'nomor'      => $r['Nomor_Antrian'],
+            'layanan'    => $r['Jenis_Layanan'],
+            'status'     => isset($peta[$r['status']]) ? $peta[$r['status']] : 'menunggu',
+            'keterangan' => isset($r['keterangan']) ? $r['keterangan'] : '',
+            'tanggal'    => date('j', $t) . ' ' . $nama_bulan[(int)date('n', $t)] . ' ' . date('Y', $t)
+        ), JSON_UNESCAPED_UNICODE);
+    } catch (Throwable $e) {
+        http_response_code(500);
+        echo json_encode(array('ada' => false, 'galat' => $e->getMessage()));
+    }
+    exit;
+}
 ?>
 <!doctype html>
 <html lang="id">
@@ -122,7 +189,7 @@ $tahun = date('Y');
       </div>
     </section>
 
-    <!-- CEK STATUS PERMOHONAN (tampilan saja, database menyusul) -->
+    <!-- CEK STATUS PERMOHONAN (terhubung ke database, kodenya ada di atas file ini) -->
     <section class="cek" id="cek-status">
       <div class="cek-kartu reveal" data-reveal data-anim="zoom">
         <div class="cek-atas">
@@ -143,7 +210,7 @@ $tahun = date('Y');
               <input
                 id="cekNomor"
                 type="text"
-                placeholder="Contoh: 00001"
+                placeholder="Contoh: 0001"
                 autocomplete="off"
                 aria-label="Nomor permohonan"
               />
@@ -339,7 +406,7 @@ $tahun = date('Y');
               </div>
               <div>
                 <h3>Telepon dan WhatsApp</h3>
-                <p><span class="isi-nanti"> 082232171848 (Trias)</span></p>
+                <p><span class="isi-nanti">  +62 852-3536-1239 (Admin)</span></p>
               </div>
             </div>
           </div>
@@ -350,7 +417,7 @@ $tahun = date('Y');
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
               </div>
               <div>
-                <h3>Email</h3>
+                <h3>Gmail</h3>
                 <p><span class="isi-nanti">adpeltgwangi@gmail.com</span></p>
               </div>
             </div>
@@ -428,6 +495,104 @@ $tahun = date('Y');
       </div>
     </dialog>
 
-    <script src="assets/beranda/script.js?V=5"></script>
+    <script src="assets/beranda/script.js?V=6"></script>
+
+    <!-- CEK STATUS: mencari nomor ke database lewat beranda.php?cek=...
+         Memakai form yang sama; handler lama di script.js (data contoh) dilepas. -->
+    <script>
+      (function () {
+        var formLama = document.getElementById("cekForm");
+        if (!formLama) return;
+
+        /* Salin form agar handler data contoh dari script.js tidak ikut jalan */
+        var form = formLama.cloneNode(true);
+        formLama.parentNode.replaceChild(form, formLama);
+
+        var input = document.getElementById("cekNomor");
+        var pesan = document.getElementById("cekPesan");
+        var hasil = document.getElementById("cekHasil");
+
+        var LABEL = {
+          menunggu: "Menunggu verifikasi",
+          disetujui: "Disetujui",
+          ditolak: "Ditolak",
+        };
+
+        function esc(s) {
+          return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+
+        function tampilkan(html) {
+          hasil.innerHTML = "<div>" + html + "</div>";
+          requestAnimationFrame(function () { hasil.classList.add("buka"); });
+        }
+
+        function tutup() { hasil.classList.remove("buka"); }
+
+        function langkah(status) {
+          var ujung =
+            status === "disetujui" ? ["selesai", "selesai", "selesai"]
+            : status === "ditolak" ? ["selesai", "selesai", "gagal"]
+            : ["selesai", "aktif", ""];
+          var nama = ["Diajukan", "Diverifikasi", status === "ditolak" ? "Ditolak" : "Disetujui"];
+          return '<div class="hasil-langkah">' +
+            nama.map(function (n, i) { return '<div class="' + ujung[i] + '">' + n + "</div>"; }).join("") +
+            "</div>";
+        }
+
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          pesan.textContent = "";
+          var nomor = input.value.trim();
+
+          if (!nomor) {
+            pesan.textContent = "Masukkan nomor permohonan.";
+            form.classList.remove("goyang");
+            void form.offsetWidth;
+            form.classList.add("goyang");
+            tutup();
+            input.focus();
+            return;
+          }
+
+          tampilkan('<div class="hasil-muat"><i></i>Memeriksa nomor permohonan…</div>');
+
+          fetch("beranda.php?cek=" + encodeURIComponent(nomor), { cache: "no-store" })
+            .then(function (r) { return r.json(); })
+            .catch(function () { return { galat: "Gagal menghubungi server." }; })
+            .then(function (data) {
+              if (data && data.galat) {
+                tutup();
+                pesan.textContent = "Terjadi kesalahan: " + data.galat;
+                return;
+              }
+
+              if (!data || !data.ada) {
+                tutup();
+                pesan.textContent = "Nomor antrean tidak ditemukan untuk hari ini. Periksa kembali nomornya.";
+                return;
+              }
+
+              var label = LABEL[data.status] || data.status;
+              var tambahan = data.keterangan ? " (" + esc(data.keterangan) + ")" : "";
+
+              tampilkan(
+                '<div class="hasil-isi">' +
+                  '<div class="hasil-atas">' +
+                    "<div><small>Nomor permohonan</small><strong>" + esc(data.nomor) + "</strong></div>" +
+                    '<span class="lencana ' + esc(data.status) + '">' + esc(label) + tambahan + "</span>" +
+                  "</div>" +
+                  langkah(data.status) +
+                  '<p class="hasil-catatan">' + esc(data.layanan) + " · tanggal datang " + esc(data.tanggal) + "</p>" +
+                "</div>"
+              );
+            });
+        });
+
+        input.addEventListener("input", function () { pesan.textContent = ""; });
+      })();
+    </script>
   </body>
 </html>

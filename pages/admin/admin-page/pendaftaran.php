@@ -1,4 +1,3 @@
-
 <?php
 include_once __DIR__ . '/../../../assets/config/koneksi.php';
 include_once __DIR__ . '/../../../assets/component/fungsi.php';
@@ -58,6 +57,26 @@ function tolak_lewat_waktu($koneksi)
             WHERE status = 'Menunggu Verifikasi'
             AND tanggal < CURDATE()
         ");
+
+        /* Yang lewat waktu tetap punya nomor antrean (urut per tanggalnya) */
+        $tanpa_nomor = mysqli_query($koneksi, "
+            SELECT id, tanggal
+            FROM pendaftaran
+            WHERE keterangan = 'Lewat waktu'
+            AND (Nomor_Antrian IS NULL OR Nomor_Antrian = '')
+            ORDER BY tanggal, id
+        ");
+
+        if ($tanpa_nomor) {
+            while ($b = mysqli_fetch_assoc($tanpa_nomor)) {
+                $no = nomor_antrean_harian($koneksi, $b['tanggal']);
+                mysqli_query($koneksi, "
+                    UPDATE pendaftaran
+                    SET Nomor_Antrian = '$no'
+                    WHERE id = " . (int)$b['id']
+                );
+            }
+        }
     } catch (Throwable $e) {
         // Halaman tetap berjalan jika pembaruan otomatis gagal.
     }
@@ -225,10 +244,17 @@ $halaman = halaman_sekarang($total, PER_HALAMAN_PENDAFTARAN);
 $mulai = ($halaman - 1) * PER_HALAMAN_PENDAFTARAN;
 
 $data = ambil_semua($koneksi, "
-    SELECT *
-    FROM pendaftaran
+    SELECT p.*,
+        EXISTS (
+            SELECT 1 FROM antrean a
+            WHERE a.nomor = p.Nomor_Antrian
+            AND a.tanggal = p.tanggal
+            AND a.nama = p.nama
+            AND a.status IN ('Dipanggil', 'Selesai')
+        ) AS sudah_dipanggil
+    FROM pendaftaran p
     WHERE $kondisi
-    ORDER BY tanggal DESC, id DESC
+    ORDER BY p.tanggal DESC, p.id DESC
     LIMIT $mulai, " . PER_HALAMAN_PENDAFTARAN
 );
 
@@ -252,10 +278,8 @@ include __DIR__ . '/../../../assets/component/header.php';
     .pd-lewat {
         display: inline-block;
         margin-left: 6px;
-        padding: 2px 9px;
-        border-radius: 999px;
-        background: #fdecec;
-        color: #b42318;
+        background: none;
+        color: #d92d20;
         font-size: 12px;
         font-weight: 700;
         white-space: nowrap;
@@ -370,7 +394,11 @@ include __DIR__ . '/../../../assets/component/header.php';
                         <td><?= tgl($r['tanggal']) ?></td>
                         <td>
                             <?php if (trim($r['status'] ?? '') === 'Menunggu Verifikasi') { ?>
-                                -
+                                <?php if (!empty($r['sudah_dipanggil'])) { ?>
+                                    <?= pill($r['status']) ?>
+                                <?php } else { ?>
+                                    -
+                                <?php } ?>
                             <?php } else { ?>
                                 <?= pill($r['status']) ?>
                                 <?php if (($r['keterangan'] ?? '') === 'Lewat waktu') { ?>
@@ -630,12 +658,12 @@ include __DIR__ . '/../../../assets/component/header.php';
             [
                 'Status',
                 d.status === 'Menunggu Verifikasi'
-                    ? '-'
+                    ? (+d.sudah_dipanggil === 1 ? pill(d.status) : '-')
                     : pill(d.status) +
                       (d.keterangan === 'Lewat waktu'
                           ? ' <span class="pd-lewat">Lewat waktu</span>'
                           : ''),
-                d.status !== 'Menunggu Verifikasi'
+                d.status !== 'Menunggu Verifikasi' || +d.sudah_dipanggil === 1
             ]
         ]);
     }

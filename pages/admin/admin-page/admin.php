@@ -120,11 +120,11 @@ include __DIR__ . '/../../../assets/component/header.php';
     <div class="tw">
         <table>
             <thead>
-                <tr><th>No</th><th>Nama</th><th>Username</th><th>Email</th><th>Peran</th><th>Status</th><th>Aksi</th></tr>
+                <tr><th>No</th><th>Nama</th><th>Username</th><th>Email</th><th>Aksi</th></tr>
             </thead>
             <tbody>
             <?php if (count($data) == 0) { ?>
-                <tr><td colspan="7"><div class="empty"><?= ($q != '') ? 'Tidak ada data yang cocok dengan pencarian.' : 'Belum ada admin.' ?></div></td></tr>
+                <tr><td colspan="5"><div class="empty"><?= ($q != '') ? 'Tidak ada data yang cocok dengan pencarian.' : 'Belum ada admin.' ?></div></td></tr>
             <?php } ?>
 
             <?php $no = $mulai + 1; foreach ($data as $r) { ?>
@@ -133,8 +133,6 @@ include __DIR__ . '/../../../assets/component/header.php';
                     <td><b><?= e($r['nama']) ?></b><?= ($r['id'] == $admin_login['id']) ? '<small>Akun Anda</small>' : '' ?></td>
                     <td><?= e($r['username']) ?></td>
                     <td><?= isi($r['email']) ?></td>
-                    <td><?= e($r['peran']) ?></td>
-                    <td><?= pill($r['status']) ?></td>
                     <td>
                         <div class="acts">
                             <?= tombol_lihat($r, 'lihatAdmin') ?>
