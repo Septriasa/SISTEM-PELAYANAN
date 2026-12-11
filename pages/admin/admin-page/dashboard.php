@@ -371,7 +371,7 @@ include __DIR__ . '/../../../assets/component/header.php';
     /* BAGIAN GRAFIK BATANG */
     /* >>> UBAH WARNA BATANG DI SINI <<< (batang + keterangan di bawah grafik ikut berubah) */
     .db-grafik {
-        --warna-disetujui: #121358;   /* batang Disetujui (biru tua) */
+        --warna-disetujui: #4a63e7;   /* batang Disetujui (biru tua) */
         --warna-ditolak:   #f0142f;   /* batang Ditolak (merah mencolok) */
     }
 

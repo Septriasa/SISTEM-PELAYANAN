@@ -6,6 +6,12 @@ include_once __DIR__ . '/../../../assets/component/fungsi.php';
    ATURAN OTOMATIS
    1. Nomor antrean kembali ke 0001 setiap ganti hari.
    2. Pendaftaran yang melewati tanggal otomatis Ditolak.
+   3. Pendaftaran hanya bisa diproses (Disetujui / Ditolak)
+      pada tanggal pendaftarannya sendiri, tidak bisa sebelum
+      hari itu dan tidak bisa sesudahnya.
+   4. Saat halaman dibuka tanpa filter, hanya data HARI INI
+      yang tampil. Data hari lain tampil lewat filter bulan,
+      pencarian, filter status, atau tombol "Lihat semua".
    ========================================================= */
 
 function nomor_antrean_harian($koneksi, $tanggal = '')
@@ -122,22 +128,36 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     /* UBAH DATA */
     if ($aksi == 'simpan' && $id > 0) {
         $nama = bersih($koneksi, ambil_post('nama'));
-        $tanggal = bersih($koneksi, ambil_post('tanggal'));
         $status = ambil_post('status');
 
         $lama = ambil_satu($koneksi, "
-            SELECT nama, status, Nomor_Antrian
+            SELECT nama, status, tanggal, Nomor_Antrian,
+                   (tanggal = CURDATE()) AS hari_ini,
+                   (tanggal > CURDATE()) AS belum_waktunya
             FROM pendaftaran
             WHERE id=$id
         ");
 
         if (!$lama) {
             set_pesan('Data pendaftaran tidak ditemukan.', 'err');
-        } elseif ($nama == '' || $tanggal == '') {
-            set_pesan('Nama dan tanggal wajib diisi.', 'err');
+        } elseif ($nama == '') {
+            set_pesan('Nama wajib diisi.', 'err');
         } elseif (!in_array($status, array('Disetujui', 'Ditolak'))) {
             set_pesan('Pilih status Disetujui atau Ditolak.', 'err');
+        } elseif ($status != $lama['status'] && empty($lama['hari_ini'])) {
+            /* ATURAN 3: status hanya boleh diubah pada tanggal pendaftarannya */
+            if (!empty($lama['belum_waktunya'])) {
+                set_pesan('Pendaftaran tanggal ' . tgl($lama['tanggal']) . ' baru bisa diproses pada hari itu.', 'err');
+            } else {
+                set_pesan('Pendaftaran tanggal ' . tgl($lama['tanggal']) . ' sudah lewat dan tidak bisa diproses lagi.', 'err');
+            }
+        } elseif (trim(ambil_post('nama')) != trim($lama['nama']) && empty($lama['hari_ini'])) {
+            /* Nama juga hanya boleh diubah pada tanggal pendaftarannya */
+            set_pesan('Data pendaftaran tanggal ' . tgl($lama['tanggal']) . ' hanya bisa diubah pada hari itu.', 'err');
         } else {
+            /* Tanggal tidak bisa diubah: selalu pakai tanggal yang tersimpan */
+            $tanggal = $lama['tanggal'];
+
             $set_nomor = '';
 
             if (
@@ -152,7 +172,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             mysqli_query($koneksi, "
                 UPDATE pendaftaran SET
                     nama='$nama',
-                    tanggal='$tanggal',
                     status='$status'
                     $set_nomor
                     $set_keterangan
@@ -198,6 +217,11 @@ if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan)) {
     $bulan = '';
 }
 
+/* Mode "hari ini": aktif otomatis jika tidak ada filter apa pun.
+   ?semua=1 -> tampilkan data semua tanggal */
+$semua = isset($_GET['semua']);
+$mode_hari_ini = (!$semua && $q == '' && $status == '' && $bulan == '');
+
 /* Daftar bulan: Juli - Desember tahun ini */
 $tahun_ini = (int)date('Y');
 $daftar_bulan = array();
@@ -230,6 +254,11 @@ if ($bulan != '') {
                   AND tanggal < DATE_ADD('$bulan-01', INTERVAL 1 MONTH)";
 }
 
+/* Tampilan bawaan: hanya pendaftaran hari ini */
+if ($mode_hari_ini) {
+    $kondisi .= " AND tanggal = CURDATE()";
+}
+
 /* =========================================================
    BAGIAN 3: PAGINATION DAN AMBIL DATA
    ========================================================= */
@@ -245,6 +274,8 @@ $mulai = ($halaman - 1) * PER_HALAMAN_PENDAFTARAN;
 
 $data = ambil_semua($koneksi, "
     SELECT p.*,
+        (p.tanggal = CURDATE()) AS boleh_proses,
+        (p.tanggal > CURDATE()) AS belum_waktunya,
         EXISTS (
             SELECT 1 FROM antrean a
             WHERE a.nomor = p.Nomor_Antrian
@@ -279,10 +310,25 @@ include __DIR__ . '/../../../assets/component/header.php';
         display: inline-block;
         margin-left: 6px;
         background: none;
-        color: #d92d20;
+        color: #a3a8bd;
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 400;
         white-space: nowrap;
+    }
+
+    .pd-catatan {
+        margin: 14px 0 0;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: #fff8e8;
+        color: #8a5d0a;
+        font-size: 13px;
+        line-height: 1.45;
+    }
+
+    .pd-ubah .btn[disabled] {
+        opacity: .5;
+        cursor: not-allowed;
     }
 </style>
 
@@ -345,7 +391,11 @@ include __DIR__ . '/../../../assets/component/header.php';
             </select>
         </div>
 
-        <?php if ($q != '' || $status != '' || $bulan != '') { ?>
+        <?php if ($mode_hari_ini) { ?>
+            <a class="pf-reset" href="index.php?page=pendaftaran&semua=1">Lihat semua</a>
+        <?php } ?>
+
+        <?php if ($q != '' || $status != '' || $bulan != '' || $semua) { ?>
             <a class="pf-reset" href="index.php?page=pendaftaran">Atur ulang</a>
         <?php } ?>
     </form>
@@ -368,9 +418,13 @@ include __DIR__ . '/../../../assets/component/header.php';
                     <tr>
                         <td colspan="7">
                             <div class="empty">
-                                <?= ($q != '' || $status != '' || $bulan != '')
-                                    ? 'Tidak ada data yang cocok dengan pencarian.'
-                                    : 'Belum ada data pendaftaran.' ?>
+                                <?php if ($mode_hari_ini) { ?>
+                                    Tidak ada data hari ini.
+                                <?php } elseif ($q != '' || $status != '' || $bulan != '') { ?>
+                                    Tidak ada data yang cocok dengan pencarian.
+                                <?php } else { ?>
+                                    Belum ada data pendaftaran.
+                                <?php } ?>
                             </div>
                         </td>
                     </tr>
@@ -502,6 +556,10 @@ include __DIR__ . '/../../../assets/component/header.php';
     /* POPUP UBAH PENDAFTARAN */
     function ubahPendaftaran(tombol) {
         var d = JSON.parse(tombol.dataset.json);
+        var bolehProses = +d.boleh_proses === 1;     /* hanya true jika tanggal daftar = hari ini */
+        var belumWaktunya = +d.belum_waktunya === 1;
+        var sudahDiproses = (d.status === 'Disetujui' || d.status === 'Ditolak');
+
         var back = pdEl('div', 'mback pd-ubah');
         back.setAttribute('role', 'dialog');
         back.setAttribute('aria-modal', 'true');
@@ -537,16 +595,25 @@ include __DIR__ . '/../../../assets/component/header.php';
         var nama = pdInput('text', 'nama', d.nama);
         nama.required = true;
         nama.placeholder = 'Contoh: Andi Pratama';
-        grid.appendChild(pdField('Nama Lengkap', nama, true));
+
+        /* Di luar tanggal pendaftarannya, nama juga dikunci */
+        if (!bolehProses) {
+            nama.readOnly = true;
+            nama.tabIndex = -1;
+        }
+
+        grid.appendChild(pdField('Nama Lengkap', nama, !bolehProses ? false : true));
 
         var layanan = pdInput('text', '', d.Jenis_Layanan || '-');
         layanan.readOnly = true;
         layanan.tabIndex = -1;
         grid.appendChild(pdField('Jenis Layanan', layanan, false));
 
-        var tanggal = pdInput('date', 'tanggal', d.tanggal);
-        tanggal.required = true;
-        grid.appendChild(pdField('Tanggal Daftar', tanggal, true));
+        /* TANGGAL DAFTAR: TIDAK BISA DIUBAH (supaya aturan "diproses di hari itu" tidak bisa dilewati) */
+        var tanggal = pdInput('date', '', d.tanggal);
+        tanggal.disabled = true;
+        tanggal.tabIndex = -1;
+        grid.appendChild(pdField('Tanggal Daftar', tanggal, false));
 
         /* TANGGAL LAHIR: TIDAK BISA DIUBAH */
         var lahir = pdInput('date', '', d.tanggal_lahir || '');
@@ -567,7 +634,7 @@ include __DIR__ . '/../../../assets/component/header.php';
         status.name = 'status';
         status.required = true;
 
-        if (d.status !== 'Disetujui' && d.status !== 'Ditolak') {
+        if (!sudahDiproses) {
             var kosong = document.createElement('option');
             kosong.value = '';
             kosong.textContent = 'Pilih status...';
@@ -584,6 +651,16 @@ include __DIR__ . '/../../../assets/component/header.php';
             status.appendChild(o);
         });
 
+        /* Di luar tanggal pendaftarannya, status dikunci */
+        if (!bolehProses) {
+            status.disabled = true;
+            status.required = false;
+            if (sudahDiproses) {
+                /* tetap kirim status lama supaya nama masih bisa diperbarui */
+                form.appendChild(pdInput('hidden', 'status', d.status));
+            }
+        }
+
         grid.appendChild(pdField('Status', status, true));
 
         var nomor = pdInput(
@@ -597,6 +674,17 @@ include __DIR__ . '/../../../assets/component/header.php';
         grid.appendChild(pdField('Nomor Antrean', nomor, false));
 
         body.appendChild(grid);
+
+        if (!bolehProses) {
+            body.appendChild(pdEl(
+                'p',
+                'pd-catatan',
+                belumWaktunya
+                    ? 'Pendaftaran ini baru bisa diproses pada tanggal ' + tgl(d.tanggal) + '.'
+                    : 'Tanggal pendaftaran sudah lewat, data tidak bisa diubah lagi.'
+            ));
+        }
+
         form.appendChild(body);
 
         var foot = pdEl('div', 'mfoot');
@@ -605,6 +693,11 @@ include __DIR__ . '/../../../assets/component/header.php';
 
         var simpan = pdEl('button', 'btn', 'Simpan Perubahan');
         simpan.type = 'submit';
+
+        /* Bukan harinya: nama dan status terkunci, tidak ada yang bisa disimpan */
+        if (!bolehProses) {
+            simpan.disabled = true;
+        }
 
         foot.appendChild(kembali);
         foot.appendChild(simpan);
@@ -615,7 +708,7 @@ include __DIR__ . '/../../../assets/component/header.php';
         back.appendChild(box);
         document.body.appendChild(back);
 
-        nama.focus();
+        if (bolehProses) nama.focus();
 
         x.onclick = kembali.onclick = function () {
             pdTutup(back);

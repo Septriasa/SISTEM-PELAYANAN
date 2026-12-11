@@ -27,9 +27,11 @@ CREATE TABLE pendaftaran (
   Jenis_Layanan VARCHAR(50) NOT NULL,          -- Sign On/Off, Masa Layar, Perpanjang, Buku Baru (diisi pengguna)
   email VARCHAR(100),
   telepon VARCHAR(30),
+  alamat VARCHAR(255) NULL DEFAULT NULL,
+  tanggal_lahir DATE NULL DEFAULT NULL,
   tanggal DATE NOT NULL,
   status VARCHAR(30) NOT NULL DEFAULT 'Menunggu Verifikasi',
-  Nomor_Antrian VARCHAR(10) NULL DEFAULT NULL, -- mulai lagi dari 0001 setiap ganti hari
+  Nomor_Antrian VARCHAR(10) NULL DEFAULT NULL, -- 4 digit, mulai lagi dari 0001 setiap ganti hari
   keterangan VARCHAR(50) NULL DEFAULT NULL     -- "Lewat waktu" bila ditolak otomatis karena lewat hari
 );
 
@@ -47,13 +49,16 @@ CREATE TABLE permohonan (
 );
 
 -- Tabel nomor antrean
+-- nomor memakai format yang SAMA dengan pendaftaran.Nomor_Antrian (contoh: 0003),
+-- status: Menunggu -> Dipanggil -> Selesai
 CREATE TABLE antrean (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nomor VARCHAR(10) NOT NULL,
   nama VARCHAR(100) NOT NULL,
   layanan VARCHAR(100) NOT NULL,
   tanggal DATE NOT NULL,
-  status VARCHAR(20) NOT NULL DEFAULT 'Menunggu'
+  status VARCHAR(20) NOT NULL DEFAULT 'Menunggu',
+  INDEX idx_antrean_hari (tanggal, status)
 );
 
 -- Tabel laporan yang disimpan (arsip)
@@ -89,7 +94,6 @@ INSERT INTO admin (nama, username, email, password, peran, status) VALUES
 
 -- Data pendaftaran Juli - Desember 2026 (untuk filter bulan di halaman Data Pendaftaran).
 -- Nomor antrean MULAI LAGI dari 0001 di setiap tanggal (beda hari = antrean baru).
--- Data 27 November disamakan dengan data Nomor Antrian: nama dan nomor antrean sama.
 INSERT INTO pendaftaran (nama, Jenis_Layanan, email, telepon, tanggal, status, Nomor_Antrian) VALUES
 -- Juli 2026
 ('Budi Santoso', 'Perpanjang', 'budi.santoso@contoh.co.id', '0812-6000-0001', '2026-07-03', 'Disetujui', '0001'),
@@ -130,24 +134,27 @@ INSERT INTO pendaftaran (nama, Jenis_Layanan, email, telepon, tanggal, status, N
 ('Gunawan Setiadi', 'Masa Layar', 'gunawan.setiadi@contoh.co.id', '0812-7000-0003', '2026-12-02', 'Ditolak', '0001'),
 ('Anisa Putri', 'Sign On/Off', 'anisa.putri@contoh.co.id', '0812-7000-0004', '2026-12-02', 'Menunggu Verifikasi', NULL);
 
+-- Antrean hari ini (tanggal = hari saat SQL ini dijalankan).
+-- Nomor 4 digit, sama formatnya dengan pendaftaran.Nomor_Antrian.
+-- 0009 berstatus Dipanggil -> inilah yang tampil di dashboard "Sedang dilayani".
 INSERT INTO antrean (nomor, nama, layanan, tanggal, status) VALUES
-('A001', 'Maya Sari', 'Pendaftaran Kapal', CURDATE(), 'Selesai'),
-('A002', 'Agus Salim', 'Pemanduan Kapal', CURDATE(), 'Selesai'),
-('A003', 'Nurul Hidayah', 'Laporan Kegiatan Kapal', CURDATE(), 'Selesai'),
-('A004', 'Eko Prasetyo', 'Pelayanan Kapal Masuk', CURDATE(), 'Selesai'),
-('A005', 'Fajar Nugroho', 'Surat Izin Berlayar', CURDATE(), 'Selesai'),
-('A006', 'Andi Pratama', 'Sertifikat Keselamatan Kapal', CURDATE(), 'Selesai'),
-('A007', 'Dewi Lestari', 'Pendaftaran Kapal', CURDATE(), 'Selesai'),
-('A008', 'Hendra Wijaya', 'Pemanduan Kapal', CURDATE(), 'Selesai'),
-('A009', 'Putri Ayu', 'Laporan Kegiatan Kapal', CURDATE(), 'Dipanggil'),
-('A010', 'Dimas Anggara', 'Pelayanan Kapal Masuk', CURDATE(), 'Menunggu'),
-('A011', 'Yusuf Maulana', 'Surat Izin Berlayar', CURDATE(), 'Menunggu'),
-('A012', 'Wulan Sari', 'Sertifikat Keselamatan Kapal', CURDATE(), 'Menunggu');
+('0001', 'Maya Sari', 'Buku Baru', CURDATE(), 'Selesai'),
+('0002', 'Agus Salim', 'Masa Layar', CURDATE(), 'Selesai'),
+('0003', 'Nurul Hidayah', 'Sign On/Off', CURDATE(), 'Selesai'),
+('0004', 'Eko Prasetyo', 'Masa Layar', CURDATE(), 'Selesai'),
+('0005', 'Fajar Nugroho', 'Sign On/Off', CURDATE(), 'Selesai'),
+('0006', 'Andi Pratama', 'Perpanjang', CURDATE(), 'Selesai'),
+('0007', 'Dewi Lestari', 'Buku Baru', CURDATE(), 'Selesai'),
+('0008', 'Hendra Wijaya', 'Masa Layar', CURDATE(), 'Selesai'),
+('0009', 'Putri Ayu', 'Sign On/Off', CURDATE(), 'Dipanggil'),
+('0010', 'Dimas Anggara', 'Masa Layar', CURDATE(), 'Menunggu'),
+('0011', 'Yusuf Maulana', 'Sign On/Off', CURDATE(), 'Menunggu'),
+('0012', 'Wulan Sari', 'Perpanjang', CURDATE(), 'Menunggu');
 
 INSERT INTO aktivitas (ikon, teks, waktu) VALUES
 ('users', 'Pengguna baru mendaftar sebagai Pengguna Jasa', DATE_SUB(NOW(), INTERVAL 2 HOUR)),
 ('check', 'Permohonan kapal telah disetujui', DATE_SUB(NOW(), INTERVAL 5 HOUR)),
-('ticket', 'Nomor antrean A009 sedang dipanggil', DATE_SUB(NOW(), INTERVAL 6 HOUR)),
+('ticket', 'Nomor antrean 0009 sedang dipanggil', DATE_SUB(NOW(), INTERVAL 6 HOUR)),
 ('file', 'Permohonan surat menunggu verifikasi', DATE_SUB(NOW(), INTERVAL 26 HOUR));
 
 -- Dua laporan contoh. Angkanya dihitung dari data di atas.

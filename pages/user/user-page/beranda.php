@@ -1,10 +1,5 @@
 <?php
-/* =========================================================
-   beranda.php - Landing page maritimhub
-   KSOP Kelas III Tanjung Wangi
-   ========================================================= */
 $tahun = date('Y');
-
 
 if (isset($_GET['cek'])) {
     date_default_timezone_set('Asia/Jakarta');
@@ -68,6 +63,26 @@ if (isset($_GET['cek'])) {
     }
     exit;
 }
+
+/* =========================================================
+   ALAMAT DASAR PROJECT
+   File ini ada di pages/user/user-page/, jadi alamat "assets/..."
+   harus dihitung dari folder utama project. Dengan begini
+   tampilan tetap benar, baik dibuka langsung maupun lewat index.php.
+   ========================================================= */
+$akar_project = str_replace('\\', '/', (string)realpath(__DIR__ . '/../../..'));
+$akar_web     = str_replace('\\', '/', (string)realpath($_SERVER['DOCUMENT_ROOT'] ?? ''));
+$base = '/';
+
+if ($akar_web !== '' && stripos($akar_project, $akar_web) === 0) {
+    $base = rtrim(substr($akar_project, strlen($akar_web)), '/') . '/';
+}
+
+/* Alamat untuk cek status: halaman ini sendiri + ?cek=NOMOR (parameter page tetap dibawa) */
+$param_cek = $_GET;
+unset($param_cek['cek']);
+$param_cek['cek'] = '';
+$url_cek = strtok($_SERVER['REQUEST_URI'] ?? '', '?') . '?' . http_build_query($param_cek);
 ?>
 <!doctype html>
 <html lang="id">
@@ -79,8 +94,8 @@ if (isset($_GET['cek'])) {
       name="description"
       content="Ambil nomor antrean online, cek status permohonan, dan lihat persyaratan layanan Kantor Kesyahbandaran dan Otoritas Pelabuhan Kelas III Tanjung Wangi."
     />
-    <link rel="icon" href="assets/gambar/logo-perhubungan.png" />
-    <link rel="stylesheet" href="assets/css/beranda.css" />
+    <link rel="icon" href="<?= $base ?>assets/gambar/logo-perhubungan.png" />
+    <link rel="stylesheet" href="<?= $base ?>assets/css/beranda.css" />
     <script>
       document.documentElement.classList.add("js");
     </script>
@@ -91,7 +106,7 @@ if (isset($_GET['cek'])) {
       <div class="loading-logo">
         <span class="loading-cincin"></span>
         <span class="loading-cincin dua"></span>
-        <img src="assets/gambar/logo-perhubungan.png" alt="Logo Kementerian Perhubungan" />
+        <img src="<?= $base ?>assets/gambar/logo-perhubungan.png" alt="Logo Kementerian Perhubungan" />
       </div>
       <p class="loading-teks">maritim<b>hub</b></p>
       <div class="loading-bar"><i></i></div>
@@ -106,8 +121,8 @@ if (isset($_GET['cek'])) {
         <!-- IDENTITAS WEBSITE -->
         <a href="#beranda" class="brand">
           <div class="brand-logos">
-            <img src="assets/gambar/logo-perhubungan.png" alt="Logo Perhubungan" />
-            <img src="assets/gambar/logo-hubla.png" alt="Logo Perhubungan Laut" />
+            <img src="<?= $base ?>assets/gambar/logo-perhubungan.png" alt="Logo Perhubungan" />
+            <img src="<?= $base ?>assets/gambar/logo-hubla.png" alt="Logo Perhubungan Laut" />
           </div>
 
           <div class="brand-text">
@@ -143,13 +158,13 @@ if (isset($_GET['cek'])) {
     <!-- BERANDA / SLIDESHOW -->
     <section class="hero" id="beranda">
       <div class="slide active">
-        <img src="assets/gambar/foto-1.jpg" alt="" />
+        <img src="<?= $base ?>assets/gambar/foto-1.jpg" alt="" />
       </div>
       <div class="slide">
-        <img src="assets/gambar/foto-2.jpg" alt="" />
+        <img src="<?= $base ?>assets/gambar/foto-2.jpg" alt="" />
       </div>
       <div class="slide">
-        <img src="assets/gambar/foto-3.png" alt="" />
+        <img src="<?= $base ?>assets/gambar/foto-3.png" alt="" />
       </div>
 
       <div class="overlay"></div>
@@ -167,7 +182,7 @@ if (isset($_GET['cek'])) {
         <div class="hero-aksi">
           <a href="#alur" class="btn-jelajahi">Jelajahi Website</a>
 
-                    <a href="index.php?page=antrean-online" class="btn-antrean">
+                    <a href="<?= $base ?>index.php?page=antrean-online" class="btn-antrean">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
               <path d="M13 5v2" /><path d="M13 17v2" /><path d="M13 11v2" />
@@ -480,7 +495,7 @@ if (isset($_GET['cek'])) {
         <p class="dlg-catatan" id="dlgCatatan"></p>
 
         <div class="dlg-aksi">
-          <a class="btn-antrean" id="dlgAntrean" href="index.php?page=antrean-online">
+          <a class="btn-antrean" id="dlgAntrean" href="<?= $base ?>index.php?page=antrean-online">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
               <path d="M13 5v2" /><path d="M13 17v2" /><path d="M13 11v2" />
@@ -492,7 +507,7 @@ if (isset($_GET['cek'])) {
       </div>
     </dialog>
 
-    <script src="assets/beranda/script.js?V=6"></script>
+    <script src="<?= $base ?>assets/beranda/script.js?V=6"></script>
 
     <!-- CEK STATUS: mencari nomor ke database lewat beranda.php?cek=...
          Memakai form yang sama; handler lama di script.js (data contoh) dilepas. -->
@@ -556,7 +571,7 @@ if (isset($_GET['cek'])) {
 
           tampilkan('<div class="hasil-muat"><i></i>Memeriksa nomor permohonan…</div>');
 
-          fetch("beranda.php?cek=" + encodeURIComponent(nomor), { cache: "no-store" })
+          fetch(<?= json_encode($url_cek) ?> + encodeURIComponent(nomor), { cache: "no-store" })
             .then(function (r) { return r.json(); })
             .catch(function () { return { galat: "Gagal menghubungi server." }; })
             .then(function (data) {

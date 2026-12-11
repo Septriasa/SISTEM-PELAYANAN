@@ -7,14 +7,47 @@
 date_default_timezone_set('Asia/Jakarta');
 
 /* =========================================================
+   KONEKSI DATABASE DAN SESI
+   File ini ada di pages/user/user-page/, jadi bisa dibuka langsung
+   maupun lewat index.php?page=antrean-online.
+   ========================================================= */
+
+require_once __DIR__ . '/../../../assets/config/koneksi.php';
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+if (!function_exists('e')) {
+    function e($s)
+    {
+        return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+    }
+}
+
+/* Alamat dasar project (untuk CSS, gambar, JS) supaya benar dari folder mana pun */
+$akarProject = str_replace('\\', '/', (string) realpath(__DIR__ . '/../../..'));
+$akarWeb     = str_replace('\\', '/', (string) realpath($_SERVER['DOCUMENT_ROOT'] ?? ''));
+$base = '/';
+
+if ($akarWeb !== '' && stripos($akarProject, $akarWeb) === 0) {
+    $base = rtrim(substr($akarProject, strlen($akarWeb)), '/') . '/';
+}
+
+/* Alamat halaman ini sendiri (parameter page ikut dibawa bila lewat index.php) */
+$urlSendiri = strtok($_SERVER['REQUEST_URI'] ?? '', '?');
+$paramDasar = $_GET;
+unset($paramDasar['tiket'], $paramDasar['baru']);
+$urlForm = $urlSendiri . ($paramDasar ? '?' . http_build_query($paramDasar) : '');
+
+/* Halaman beranda */
+$halamanBeranda = $base . 'pages/user/user-page/beranda.php';
+
+/* =========================================================
    KONFIGURASI
    ========================================================= */
 
 const JAM_TUTUP = 14;
-
-/* Nama file halaman BERANDA (landing page maritimhub).
-   Kalau file beranda kamu bernama lain, cukup ganti di sini. */
-const HALAMAN_BERANDA = 'beranda.php';
 
 $NAMA_HARI = [
     'Minggu', 'Senin', 'Selasa', 'Rabu',
@@ -348,8 +381,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
 
             header(
-                'Location: antrean-online.php?tiket=' .
-                $idAntrean . '&baru=1'
+                'Location: ' . $urlSendiri . '?' .
+                http_build_query(array_merge(
+                    $paramDasar,
+                    ['tiket' => $idAntrean, 'baru' => 1]
+                ))
             );
 
             exit;
@@ -493,7 +529,7 @@ $bukanHariIni = $hariLayanan !== date('Y-m-d');
 
     <link
         rel="icon"
-        href="assets/gambar/logo-perhubungan.png"
+        href="<?= $base ?>assets/gambar/logo-perhubungan.png"
     >
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -505,7 +541,7 @@ $bukanHariIni = $hariLayanan !== date('Y-m-d');
 
     <link
         rel="stylesheet"
-        href="assets/css/beranda.css"
+        href="<?= $base ?>assets/css/beranda.css"
     >
 </head>
 
@@ -562,10 +598,10 @@ $bukanHariIni = $hariLayanan !== date('Y-m-d');
 <!-- HEADER -->
 <header class="atas">
 
-    <a href="<?= HALAMAN_BERANDA ?>" class="brand">
+    <a href="<?= e($halamanBeranda) ?>" class="brand">
 
         <img
-            src="assets/gambar/logo-perhubungan.png"
+            src="<?= $base ?>assets/gambar/logo-perhubungan.png"
             alt="Logo Perhubungan"
         >
 
@@ -575,7 +611,7 @@ $bukanHariIni = $hariLayanan !== date('Y-m-d');
 
     </a>
 
-    <a href="<?= HALAMAN_BERANDA ?>" class="kembali">
+    <a href="<?= e($halamanBeranda) ?>" class="kembali">
 
         <svg viewBox="0 0 24 24">
             <path d="M15 18l-6-6 6-6"/>
@@ -626,7 +662,7 @@ $bukanHariIni = $hariLayanan !== date('Y-m-d');
                 <div class="tiket-kepala">
 
                     <img
-                        src="assets/gambar/Pelaut.png"
+                        src="<?= $base ?>assets/gambar/Pelaut.png"
                         alt=""
                     >
 
@@ -746,7 +782,7 @@ $bukanHariIni = $hariLayanan !== date('Y-m-d');
             </button>
 
             <a
-                href="antrean-online.php"
+                href="<?= e($urlForm) ?>"
                 class="btn btn-teks"
             >
                 Ambil antrean lain
@@ -830,7 +866,7 @@ $bukanHariIni = $hariLayanan !== date('Y-m-d');
 
         <form
             method="post"
-            action="antrean-online.php"
+            action="<?= e($urlForm) ?>"
             class="kartu-form"
             id="formAntrean"
             novalidate
@@ -943,7 +979,7 @@ $bukanHariIni = $hariLayanan !== date('Y-m-d');
 
             </div>
 
-            <!-- KEperluan -->
+            <!-- Keperluan -->
 
             <fieldset class="field <?= isset($errors['id_layanan']) ? 'galat' : '' ?>">
 
@@ -1034,7 +1070,7 @@ $bukanHariIni = $hariLayanan !== date('Y-m-d');
 
 <?php endif; ?>
 
-<script src="assets/js/user.js"></script>
+<script src="<?= $base ?>assets/js/user.js"></script>
 
 </body>
 </html>
