@@ -4,10 +4,7 @@
    Terhubung dengan database dashboard
    ========================================================= */
 
-session_start();
 date_default_timezone_set('Asia/Jakarta');
-
-require_once __DIR__ . '/assets/config/koneksi.php';
 
 /* =========================================================
    KONFIGURASI
@@ -83,15 +80,6 @@ function hari_layanan()
     } while ((int) $t->format('N') > 5);
 
     return $t->format('Y-m-d');
-}
-
-function e($s)
-{
-    return htmlspecialchars(
-        (string) $s,
-        ENT_QUOTES,
-        'UTF-8'
-    );
 }
 
 /* =========================================================
@@ -505,7 +493,7 @@ $bukanHariIni = $hariLayanan !== date('Y-m-d');
 
     <link
         rel="icon"
-        href="assets/beranda/Images/logo-perhubungan.png"
+        href="assets/gambar/logo-perhubungan.png"
     >
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -517,11 +505,11 @@ $bukanHariIni = $hariLayanan !== date('Y-m-d');
 
     <link
         rel="stylesheet"
-        href="assets/antrean/antrean.css"
+        href="assets/css/beranda.css"
     >
 </head>
 
-<body>
+<body class="halaman-antrean">
 
 <!-- LATAR -->
 <div class="latar" aria-hidden="true">
@@ -577,7 +565,7 @@ $bukanHariIni = $hariLayanan !== date('Y-m-d');
     <a href="<?= HALAMAN_BERANDA ?>" class="brand">
 
         <img
-            src="assets/beranda/Images/logo-perhubungan.png"
+            src="assets/gambar/logo-perhubungan.png"
             alt="Logo Perhubungan"
         >
 
@@ -638,7 +626,7 @@ $bukanHariIni = $hariLayanan !== date('Y-m-d');
                 <div class="tiket-kepala">
 
                     <img
-                        src="assets/beranda/Images/Pelaut.png"
+                        src="assets/gambar/Pelaut.png"
                         alt=""
                     >
 
@@ -1046,7 +1034,7 @@ $bukanHariIni = $hariLayanan !== date('Y-m-d');
 
 <?php endif; ?>
 
-<script src="assets/antrean/antrean.js"></script>
+<script src="assets/js/user.js"></script>
 
 </body>
 </html>

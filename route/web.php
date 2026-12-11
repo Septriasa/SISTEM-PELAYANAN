@@ -1,27 +1,49 @@
 
 <?php
 
-$page = $_GET['page'] ?? 'dashboard';
+// Halaman default
+$page = $_GET['page'] ?? 'beranda';
 
-// Halaman login
+// =============================================
+// 1. HALAMAN LOGIN
+// =============================================
 if ($page === 'login') {
     include __DIR__ . '/../pages/login.php';
     exit;
 }
 
-// Proses logout
+// =============================================
+// 2. PROSES LOGOUT
+// =============================================
 if ($page === 'logout') {
     include __DIR__ . '/../pages/logout.php';
     exit;
 }
 
-// Periksa status login admin
+// =============================================
+// 3. HALAMAN USER (TANPA LOGIN ADMIN)
+// =============================================
+$halaman_user = [
+    'beranda' => __DIR__ . '/../pages/user/user-page/beranda.php',
+    'antrean-online' => __DIR__ . '/../pages/user/user-page/antrean-online.php'
+];
+
+if (isset($halaman_user[$page])) {
+    include $halaman_user[$page];
+    exit;
+}
+
+// =============================================
+// 4. PERIKSA LOGIN ADMIN
+// =============================================
 if (!isset($_SESSION['admin_id'])) {
     header("Location: index.php?page=login");
     exit;
 }
 
-// Halaman utama admin
+// =============================================
+// 5. HALAMAN ADMIN
+// =============================================
 include __DIR__ . '/../pages/admin/index.php';
 
 ?>
