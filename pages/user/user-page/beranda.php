@@ -5,10 +5,7 @@
    ========================================================= */
 $tahun = date('Y');
 
-/* =========================================================
-   CEK STATUS PERMOHONAN (dipanggil lewat fetch dari halaman ini)
-   Alamat: beranda.php?cek=NOMOR  -> mengirim JSON
-   ========================================================= */
+
 if (isset($_GET['cek'])) {
     date_default_timezone_set('Asia/Jakarta');
     header('Content-Type: application/json; charset=utf-8');
